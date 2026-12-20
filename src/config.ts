@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+// Environment variables are always strings, so numbers must be converted.
+// min(1) makes an empty value (PORT=) count as missing instead of becoming 0.
+const numeric = z.string().min(1).transform(Number);
+const int = numeric.pipe(z.number().int().positive());
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']),
+    PORT: int,
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
+    DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must start with postgres://'),
+    ANTHROPIC_API_KEY: z.string().min(1),
+    LLM_MODEL: z.string().min(1),
+    EMBEDDING_PROVIDER: z.enum(['openai', 'voyage']),
+    EMBEDDING_API_KEY: z.string().min(1),
+    EMBEDDING_MODEL: z.string().min(1),
+    EMBEDDING_DIM: int,
+    MAX_UPLOAD_MB: int,
+    CHUNK_SIZE: int,
+    CHUNK_OVERLAP: numeric.pipe(z.number().int().nonnegative()),
+    TOP_K: int,
+    MIN_SIMILARITY: numeric.pipe(z.number().min(0).max(1)),
+    RATE_LIMIT_PER_MIN: int,
+  })
+  .refine((env) => env.CHUNK_OVERLAP < env.CHUNK_SIZE, {
+    path: ['CHUNK_OVERLAP'],
+    message: 'must be smaller than CHUNK_SIZE',
+  });
+
+export type Config = z.infer<typeof envSchema>;
+
+function loadConfig(): Config {
+  const result = envSchema.safeParse(process.env);
+  if (result.success) return result.data;
+
+  // Print variable names and reasons only, never the values: they may be secrets.
+  console.error('Invalid environment configuration:');
+  for (const issue of result.error.issues) {
+    console.error(`  - ${issue.path.join('.')}: ${issue.message}`);
+  }
+  console.error('Compare your .env file with .env.example.');
+  process.exit(1);
+}
+
+export const config = loadConfig();
