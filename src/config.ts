@@ -11,7 +11,7 @@ const envSchema = z
     PORT: int,
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must start with postgres://'),
-    ANTHROPIC_API_KEY: z.string().min(1),
+    LLM_API_KEY: z.string().min(1),
     LLM_MODEL: z.string().min(1),
     EMBEDDING_PROVIDER: z.enum(['openai', 'voyage']),
     EMBEDDING_API_KEY: z.string().min(1),
