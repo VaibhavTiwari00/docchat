@@ -11,7 +11,14 @@ const fakeDb: Db = {
 };
 
 it('GET /health returns 200 when the database is up', async () => {
-  const app = createApp({ db: fakeDb, logger: createLogger('silent') });
+  const app = createApp({
+    db: fakeDb,
+    logger: createLogger('silent'),
+    embeddings: { embed: async () => [] },
+    chunkSize: 800,
+    chunkOverlap: 120,
+    maxUploadMb: 1,
+  });
 
   const res = await request(app).get('/health');
 

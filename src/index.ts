@@ -1,12 +1,29 @@
 import { config } from './config.js';
 import { createDb } from './lib/db.js';
+import { createEmbeddings } from './lib/embeddings.js';
 import { createLogger } from './lib/logger.js';
 import { createApp } from './server.js';
 
 const logger = createLogger(config.LOG_LEVEL);
 const db = createDb(config.DATABASE_URL, (err) => logger.error({ err }, 'idle db client error'));
 
-const server = createApp({ db, logger }).listen(config.PORT, (err?: Error) => {
+const embeddings = createEmbeddings({
+  provider: config.EMBEDDING_PROVIDER,
+  apiKey: config.EMBEDDING_API_KEY,
+  model: config.EMBEDDING_MODEL,
+  dimensions: config.EMBEDDING_DIM,
+});
+
+const app = createApp({
+  db,
+  logger,
+  embeddings,
+  chunkSize: config.CHUNK_SIZE,
+  chunkOverlap: config.CHUNK_OVERLAP,
+  maxUploadMb: config.MAX_UPLOAD_MB,
+});
+
+const server = app.listen(config.PORT, (err?: Error) => {
   if (err) {
     logger.fatal({ err }, 'could not start server');
     process.exit(1);
