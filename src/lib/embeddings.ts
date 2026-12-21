@@ -7,8 +7,12 @@ import { z } from 'zod';
  * The same model must embed the chunks and the questions, or the numbers do not match.
  */
 export interface EmbeddingsClient {
-  embed(texts: string[]): Promise<number[][]>;
+  /** Voyage embeds documents and questions a little differently, so say which one this is. */
+  embed(texts: string[], inputType?: InputType): Promise<number[][]>;
 }
+
+export type InputType = 'document' | 'query';
+export type EmbeddingProvider = 'openai' | 'voyage';
 
 export class EmbeddingsError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -17,7 +21,8 @@ export class EmbeddingsError extends Error {
   }
 }
 
-export interface OpenAiEmbeddingsOptions {
+export interface EmbeddingsOptions {
+  provider: EmbeddingProvider;
   apiKey: string;
   model: string;
   dimensions: number;
@@ -32,13 +37,31 @@ const responseSchema = z.object({
   data: z.array(z.object({ index: z.number(), embedding: z.array(z.number()) })),
 });
 
+/** The two providers differ only in the URL and the request body; the response is the same. */
+const providers = {
+  openai: {
+    url: 'https://api.openai.com/v1/embeddings',
+    body: (model: string, input: string[], dimensions: number) => ({ model, input, dimensions }),
+  },
+  voyage: {
+    url: 'https://api.voyageai.com/v1/embeddings',
+    body: (model: string, input: string[], dimensions: number, inputType: InputType) => ({
+      model,
+      input,
+      input_type: inputType,
+      output_dimension: dimensions,
+    }),
+  },
+};
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 429 means too many requests, 5xx means the provider failed: both may work if we wait. */
 const isRetryable = (status: number) => status === 429 || status >= 500;
 
-export function createOpenAiEmbeddings(options: OpenAiEmbeddingsOptions): EmbeddingsClient {
+export function createEmbeddings(options: EmbeddingsOptions): EmbeddingsClient {
   const {
+    provider,
     apiKey,
     model,
     dimensions,
@@ -48,14 +71,16 @@ export function createOpenAiEmbeddings(options: OpenAiEmbeddingsOptions): Embedd
     fetchFn = fetch,
   } = options;
 
-  async function embedBatch(texts: string[]): Promise<number[][]> {
+  const { url, body } = providers[provider];
+
+  async function embedBatch(texts: string[], inputType: InputType): Promise<number[][]> {
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
-        response = await fetchFn('https://api.openai.com/v1/embeddings', {
+        response = await fetchFn(url, {
           method: 'POST',
           headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, input: texts, dimensions }),
+          body: JSON.stringify(body(model, texts, dimensions, inputType)),
           signal: AbortSignal.timeout(30_000),
         });
       } catch (cause) {
@@ -87,11 +112,11 @@ export function createOpenAiEmbeddings(options: OpenAiEmbeddingsOptions): Embedd
   }
 
   return {
-    async embed(texts) {
+    async embed(texts, inputType = 'document') {
       const vectors: number[][] = [];
       // Send texts in batches: one request per text would be slow and hit rate limits.
       for (let i = 0; i < texts.length; i += batchSize) {
-        vectors.push(...(await embedBatch(texts.slice(i, i + batchSize))));
+        vectors.push(...(await embedBatch(texts.slice(i, i + batchSize), inputType)));
       }
       return vectors;
     },
