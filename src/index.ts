@@ -27,6 +27,8 @@ const app = createApp({
   chunkSize: config.CHUNK_SIZE,
   chunkOverlap: config.CHUNK_OVERLAP,
   maxUploadMb: config.MAX_UPLOAD_MB,
+  rateLimitPerMin: config.RATE_LIMIT_PER_MIN,
+  corsOrigins: config.CORS_ORIGINS,
 });
 
 const server = app.listen(config.PORT, (err?: Error) => {

@@ -23,6 +23,12 @@ const envSchema = z
     TOP_K: int,
     MIN_SIMILARITY: numeric.pipe(z.number().min(0).max(1)),
     RATE_LIMIT_PER_MIN: int,
+    // Comma-separated list of browser origins allowed to call the API, e.g. the frontend.
+    CORS_ORIGINS: z
+      .string()
+      .min(1)
+      .transform((value) => value.split(',').map((origin) => origin.trim()))
+      .pipe(z.array(z.url())),
   })
   .refine((env) => env.CHUNK_OVERLAP < env.CHUNK_SIZE, {
     path: ['CHUNK_OVERLAP'],

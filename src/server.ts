@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import cors from 'cors';
 import express, { type ErrorRequestHandler, type Express } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { EmbeddingsError } from './lib/embeddings.js';
 import { AppError } from './lib/errors.js';
@@ -12,6 +15,8 @@ import type { IngestDeps } from './services/ingest.service.js';
 
 export interface AppDeps extends IngestDeps, AskDeps {
   maxUploadMb: number;
+  rateLimitPerMin: number;
+  corsOrigins: string[];
 }
 
 // Express recognises an error handler by its four parameters.
@@ -57,8 +62,32 @@ export function createApp(deps: AppDeps): Express {
     }),
   );
 
-  app.use(express.json({ limit: '10kb' }));
+  // helmet sets security headers, e.g. telling browsers not to guess content types.
+  app.use(helmet());
+  // CORS: browsers only let pages from these origins read our responses.
+  app.use(cors({ origin: deps.corsOrigins }));
+  // Health stays outside the rate limit so monitoring never gets blocked.
   app.use(healthRouter(db));
+
+  // Rate limiting: each IP gets a fixed number of requests per minute. Every question costs
+  // paid API calls, so without this one script could use up the whole quota. The counter
+  // lives in memory, which is fine for one server; several servers would need a shared
+  // store such as Redis.
+  app.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: deps.rateLimitPerMin,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: (_req, res) => {
+        res.status(429).json({
+          error: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },
+        });
+      },
+    }),
+  );
+
+  app.use(express.json({ limit: '10kb' }));
   app.use(documentsRouter(deps, deps.maxUploadMb));
   app.use(askRouter(deps));
 

@@ -21,6 +21,8 @@ it('GET /health returns 200 when the database is up', async () => {
     chunkSize: 800,
     chunkOverlap: 120,
     maxUploadMb: 1,
+    rateLimitPerMin: 1000,
+    corsOrigins: [],
   });
 
   const res = await request(app).get('/health');

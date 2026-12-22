@@ -41,6 +41,8 @@ function appWith(overrides: Partial<Parameters<typeof createApp>[0]> = {}) {
     chunkSize: 800,
     chunkOverlap: 120,
     maxUploadMb: 1,
+    rateLimitPerMin: 1000,
+    corsOrigins: [],
     ...overrides,
   });
 }

@@ -20,6 +20,8 @@ const app = createApp({
   chunkSize: 800,
   chunkOverlap: 120,
   maxUploadMb: 1,
+  rateLimitPerMin: 1000,
+  corsOrigins: [],
 });
 const createdIds: string[] = [];
 
