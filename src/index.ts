@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { createDb } from './lib/db.js';
 import { createEmbeddings } from './lib/embeddings.js';
+import { createGeminiClient } from './lib/llm.js';
 import { createLogger } from './lib/logger.js';
 import { createApp } from './server.js';
 
@@ -14,10 +15,15 @@ const embeddings = createEmbeddings({
   dimensions: config.EMBEDDING_DIM,
 });
 
+const llm = createGeminiClient({ apiKey: config.LLM_API_KEY, model: config.LLM_MODEL });
+
 const app = createApp({
   db,
   logger,
   embeddings,
+  llm,
+  topK: config.TOP_K,
+  minSimilarity: config.MIN_SIMILARITY,
   chunkSize: config.CHUNK_SIZE,
   chunkOverlap: config.CHUNK_OVERLAP,
   maxUploadMb: config.MAX_UPLOAD_MB,
