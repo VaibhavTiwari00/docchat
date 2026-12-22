@@ -1,6 +1,6 @@
 import { AppError } from '../lib/errors.js';
 import type { LlmClient, Usage } from '../lib/llm.js';
-import { buildPrompt } from '../prompts/answer.js';
+import { buildPrompt, NOT_FOUND_ANSWER } from '../prompts/answer.js';
 import { getDocument } from './documents.service.js';
 import { retrieveChunks, type RetrieveDeps } from './retrieve.service.js';
 
@@ -25,8 +25,6 @@ export type AskEvent =
   | { event: 'sources'; data: Source[] }
   | { event: 'token'; data: { text: string } }
   | { event: 'done'; data: DoneData };
-
-export const NOT_FOUND_ANSWER = "I couldn't find this in the document.";
 
 /**
  * Yields the answer as events: sources first, then tokens, then done.

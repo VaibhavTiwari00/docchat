@@ -5,7 +5,7 @@ import { EmbeddingsError } from '../src/lib/embeddings.js';
 import type { LlmClient, LlmEvent } from '../src/lib/llm.js';
 import { createLogger } from '../src/lib/logger.js';
 import { createApp } from '../src/server.js';
-import { NOT_FOUND_ANSWER } from '../src/services/ask.service.js';
+import { NOT_FOUND_ANSWER } from '../src/prompts/answer.js';
 
 // Uses the Docker database. Embeddings and the LLM are fakes, so no paid API is called.
 const db = createDb(
