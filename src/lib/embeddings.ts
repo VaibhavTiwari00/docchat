@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fetchWithRetry } from './retry.js';
 
 /**
  * An embedding is a list of numbers that stands for the meaning of a text.
@@ -54,11 +55,6 @@ const providers = {
   },
 };
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** 429 means too many requests, 5xx means the provider failed: both may work if we wait. */
-const isRetryable = (status: number) => status === 429 || status >= 500;
-
 export function createEmbeddings(options: EmbeddingsOptions): EmbeddingsClient {
   const {
     provider,
@@ -74,41 +70,28 @@ export function createEmbeddings(options: EmbeddingsOptions): EmbeddingsClient {
   const { url, body } = providers[provider];
 
   async function embedBatch(texts: string[], inputType: InputType): Promise<number[][]> {
-    for (let attempt = 0; ; attempt++) {
-      let response: Response;
-      try {
-        response = await fetchFn(url, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(body(model, texts, dimensions, inputType)),
-          signal: AbortSignal.timeout(30_000),
-        });
-      } catch (cause) {
-        // Network error or timeout: worth another try.
-        if (attempt < maxRetries) {
-          await sleep(baseDelayMs * 2 ** attempt);
-          continue;
-        }
-        throw new EmbeddingsError('Embeddings provider is not reachable', { cause });
-      }
+    const send = () =>
+      fetchFn(url, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body(model, texts, dimensions, inputType)),
+        signal: AbortSignal.timeout(30_000),
+      });
 
-      if (response.ok) {
-        const { data } = responseSchema.parse(await response.json());
-        const vectors = data.sort((a, b) => a.index - b.index).map((item) => item.embedding);
-        if (vectors.length !== texts.length || vectors.some((v) => v.length !== dimensions)) {
-          throw new EmbeddingsError('Embeddings response has the wrong size');
-        }
-        return vectors;
-      }
-
-      if (isRetryable(response.status) && attempt < maxRetries) {
-        // Exponential backoff: wait 0.5s, 1s, 2s... so a busy provider can recover.
-        await sleep(baseDelayMs * 2 ** attempt);
-        continue;
-      }
+    const response = await fetchWithRetry(send, { maxRetries, baseDelayMs }).catch((cause) => {
+      throw new EmbeddingsError('Embeddings provider is not reachable', { cause });
+    });
+    if (!response.ok) {
       // Status only: the response body could echo our input text.
       throw new EmbeddingsError(`Embeddings request failed with status ${response.status}`);
     }
+
+    const { data } = responseSchema.parse(await response.json());
+    const vectors = data.sort((a, b) => a.index - b.index).map((item) => item.embedding);
+    if (vectors.length !== texts.length || vectors.some((v) => v.length !== dimensions)) {
+      throw new EmbeddingsError('Embeddings response has the wrong size');
+    }
+    return vectors;
   }
 
   return {
