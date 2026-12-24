@@ -30,6 +30,7 @@ const app = createApp({
   maxUploadMb: config.MAX_UPLOAD_MB,
   rateLimitPerMin: config.RATE_LIMIT_PER_MIN,
   corsOrigins: config.CORS_ORIGINS,
+  trustProxy: config.TRUST_PROXY,
 });
 
 const server = app.listen(config.PORT, (err?: Error) => {

@@ -10,7 +10,7 @@ const fakeDb: Db = {
   close: async () => {},
 };
 
-const appWith = (rateLimitPerMin: number) =>
+const appWith = (rateLimitPerMin: number, extra: { trustProxy?: number } = {}) =>
   createApp({
     db: fakeDb,
     logger: createLogger('silent'),
@@ -24,6 +24,7 @@ const appWith = (rateLimitPerMin: number) =>
     maxUploadMb: 1,
     rateLimitPerMin,
     corsOrigins: ['http://localhost:5173'],
+    ...extra,
   });
 
 describe('security', () => {
@@ -56,6 +57,23 @@ describe('security', () => {
 
     expect((await request(app).post('/documents')).status).toBe(400);
     expect((await request(app).post('/documents')).status).toBe(429);
+  });
+
+  it('behind one proxy, limits each client IP separately', async () => {
+    const app = appWith(1, { trustProxy: 1 });
+    const from = (ip: string) => request(app).get('/nope').set('X-Forwarded-For', ip);
+
+    expect((await from('203.0.113.1')).status).toBe(404);
+    expect((await from('203.0.113.1')).status).toBe(429);
+    expect((await from('203.0.113.2')).status).toBe(404);
+  });
+
+  it('without a proxy, a faked X-Forwarded-For does not escape the limit', async () => {
+    const app = appWith(1);
+    const from = (ip: string) => request(app).get('/nope').set('X-Forwarded-For', ip);
+
+    expect((await from('203.0.113.1')).status).toBe(404);
+    expect((await from('203.0.113.2')).status).toBe(429);
   });
 
   it('serves the frontend page and script', async () => {

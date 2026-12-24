@@ -24,6 +24,17 @@ Postgres runs on port 5433, so it does not clash with a local install on 5432.
 The app container applies pending migrations on start, runs as a non-root user, and waits for the database to be healthy.
 If port 3000 is taken, run `APP_PORT=3200 docker compose up --build` and open that port instead.
 
+## Deploy (Render + Neon)
+
+- **Database:** a Neon Postgres project. pgvector is built in.
+- **App:** a Render web service with the Docker runtime, connected to this repository. Every push to `master` deploys.
+- **Environment variables:** set them in the Render dashboard, never in the repo. Use the same names as `.env.example`, with these values:
+  - `DATABASE_URL`: the pooled Neon URL.
+  - `NODE_ENV=production`, `TRUST_PROXY=1`, `MAX_UPLOAD_MB=5`.
+  - `CORS_ORIGINS`: the Render URL.
+- **Migrations:** they run on container start.
+- **Health check path:** `/health`.
+
 ## Structure
 
 Each request goes `routes` → `controllers` → `services` → `lib`.

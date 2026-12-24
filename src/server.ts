@@ -18,6 +18,8 @@ export interface AppDeps extends IngestDeps, AskDeps {
   maxUploadMb: number;
   rateLimitPerMin: number;
   corsOrigins: string[];
+  /** Number of proxies in front of the app; 0 when clients connect directly. */
+  trustProxy?: number;
 }
 
 // Express recognises an error handler by its four parameters.
@@ -51,6 +53,12 @@ export function createApp(deps: AppDeps): Express {
   const { db, logger } = deps;
   const app = express();
   app.disable('x-powered-by');
+  // Behind a proxy (Render, a load balancer) every request comes from the proxy's IP, so
+  // the rate limit would be shared by all users. The proxy puts the real client IP in the
+  // X-Forwarded-For header; "trust proxy" tells Express how many proxies to trust in it.
+  // Trusting more proxies than there really are lets clients fake their IP, so this is
+  // 0 unless the app is known to run behind one.
+  app.set('trust proxy', deps.trustProxy ?? 0);
 
   app.use(
     pinoHttp({

@@ -24,6 +24,8 @@ const envSchema = z
     TOP_K: int,
     MIN_SIMILARITY: numeric.pipe(z.number().min(0).max(1)),
     RATE_LIMIT_PER_MIN: int,
+    // How many proxies sit in front of the app: 0 locally, 1 on Render.
+    TRUST_PROXY: numeric.pipe(z.number().int().min(0).max(5)),
     // Comma-separated list of browser origins allowed to call the API, e.g. the frontend.
     CORS_ORIGINS: z
       .string()

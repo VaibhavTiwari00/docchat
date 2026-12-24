@@ -20,6 +20,7 @@ const validEnv = {
   TOP_K: '5',
   MIN_SIMILARITY: '0.35',
   RATE_LIMIT_PER_MIN: '20',
+  TRUST_PROXY: '0',
   CORS_ORIGINS: 'http://localhost:5173, https://docchat.example',
 };
 

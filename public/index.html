@@ -70,6 +70,13 @@
         padding: 0 0.2rem;
         font-weight: 600;
       }
+      .notice {
+        background: #fff8c5;
+        border: 1px solid #d4a72c;
+        border-radius: 6px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+      }
       #sources li {
         margin-bottom: 0.5rem;
       }
@@ -79,6 +86,11 @@
     <main>
       <h1>DocChat</h1>
       <p class="muted">Upload a PDF or text file, then ask questions about it.</p>
+      <p class="notice">
+        This is a public demo. Do not upload private or confidential documents: their text is sent
+        to third-party AI providers (Voyage for search, Google Gemini for answers), and Gemini's
+        free tier may use it to improve its models.
+      </p>
 
       <section>
         <h2>1. Document</h2>
