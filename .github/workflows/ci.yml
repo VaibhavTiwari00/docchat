@@ -1,0 +1,66 @@
+# Runs on every push and pull request: a clean machine checks lint, types and tests,
+# then proves the Docker image builds. No API keys are needed: tests use fake providers.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      # The same database image as docker-compose.yml, for the integration tests.
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: docchat
+          POSTGRES_PASSWORD: docchat
+          POSTGRES_DB: docchat
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U docchat -d docchat"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    # The migration loads src/config.ts, which validates every variable. These are
+    # placeholders, not secrets: no step here calls a real provider.
+    env:
+      NODE_ENV: test
+      PORT: '3000'
+      LOG_LEVEL: warn
+      DATABASE_URL: postgres://docchat:docchat@localhost:5433/docchat
+      TEST_DATABASE_URL: postgres://docchat:docchat@localhost:5433/docchat
+      LLM_API_KEY: ci-placeholder
+      LLM_MODEL: ci-placeholder
+      EMBEDDING_PROVIDER: voyage
+      EMBEDDING_API_KEY: ci-placeholder
+      EMBEDDING_MODEL: voyage-4-lite
+      EMBEDDING_DIM: '1024'
+      MAX_UPLOAD_MB: '10'
+      CHUNK_SIZE: '800'
+      CHUNK_OVERLAP: '120'
+      MAX_CHUNKS_PER_DOC: '2000'
+      TOP_K: '5'
+      MIN_SIMILARITY: '0.35'
+      RATE_LIMIT_PER_MIN: '20'
+      CORS_ORIGINS: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run migrate
+      - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the Docker image
+        run: docker build -t docchat:ci .
