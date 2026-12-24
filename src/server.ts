@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -66,6 +67,9 @@ export function createApp(deps: AppDeps): Express {
   app.use(helmet());
   // CORS: browsers only let pages from these origins read our responses.
   app.use(cors({ origin: deps.corsOrigins }));
+  // The frontend: public/index.html and public/app.js. The path is resolved from this
+  // file, so it works from src/ in development and from dist/ in production.
+  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
   // Health stays outside the rate limit so monitoring never gets blocked.
   app.use(healthRouter(db));
 
@@ -79,6 +83,9 @@ export function createApp(deps: AppDeps): Express {
       limit: deps.rateLimitPerMin,
       standardHeaders: 'draft-8',
       legacyHeaders: false,
+      // Status polling only reads one row and calls no paid API; the frontend polls every
+      // second while a document is processed, which would use up the limit by itself.
+      skip: (req) => req.method === 'GET' && /^\/documents\/[^/]+$/.test(req.path),
       handler: (_req, res) => {
         res.status(429).json({
           error: { code: 'RATE_LIMITED', message: 'Too many requests, try again in a minute' },

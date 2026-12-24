@@ -46,6 +46,30 @@ describe('security', () => {
     expect((await request(app).get('/health')).status).toBe(200);
   });
 
+  it('does not count status polling, but still counts other requests', async () => {
+    const app = appWith(1);
+    const statusUrl = '/documents/00000000-0000-4000-8000-000000000000';
+    for (let i = 0; i < 3; i++) {
+      // 404 because the fake database is empty; the point is that it is never 429.
+      expect((await request(app).get(statusUrl)).status).toBe(404);
+    }
+
+    expect((await request(app).post('/documents')).status).toBe(400);
+    expect((await request(app).post('/documents')).status).toBe(429);
+  });
+
+  it('serves the frontend page and script', async () => {
+    const app = appWith(20);
+    const page = await request(app).get('/');
+    const script = await request(app).get('/app.js');
+
+    expect(page.status).toBe(200);
+    expect(page.headers['content-type']).toContain('text/html');
+    expect(page.text).toContain('<script src="app.js"></script>');
+    expect(script.status).toBe(200);
+    expect(script.headers['content-type']).toContain('javascript');
+  });
+
   it('sets security headers', async () => {
     const res = await request(appWith(20)).get('/health');
 
