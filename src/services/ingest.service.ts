@@ -11,6 +11,7 @@ export interface IngestDeps {
   logger: Logger;
   chunkSize: number;
   chunkOverlap: number;
+  maxChunks: number;
 }
 
 async function insertChunk(tx: Queryable, documentId: string, chunk: Chunk, vector: number[]) {
@@ -59,6 +60,14 @@ export async function ingestDocument(
     const chunks = chunkPages(pages, deps.chunkSize, deps.chunkOverlap);
     if (chunks.length === 0) {
       throw new AppError(422, 'NO_TEXT', 'The file has no readable text');
+    }
+    // Checked before embedding: every chunk costs an embedding call and a database row.
+    if (chunks.length > deps.maxChunks) {
+      throw new AppError(
+        422,
+        'TOO_MANY_CHUNKS',
+        `The document is too long: more than ${deps.maxChunks} chunks`,
+      );
     }
 
     const vectors = await embeddings.embed(chunks.map((chunk) => chunk.content));

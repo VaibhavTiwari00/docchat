@@ -20,6 +20,7 @@ const appWith = (rateLimitPerMin: number) =>
     minSimilarity: 0.35,
     chunkSize: 800,
     chunkOverlap: 120,
+    maxChunks: 2000,
     maxUploadMb: 1,
     rateLimitPerMin,
     corsOrigins: ['http://localhost:5173'],

@@ -20,6 +20,7 @@ const envSchema = z
     MAX_UPLOAD_MB: int,
     CHUNK_SIZE: int,
     CHUNK_OVERLAP: numeric.pipe(z.number().int().nonnegative()),
+    MAX_CHUNKS_PER_DOC: int,
     TOP_K: int,
     MIN_SIMILARITY: numeric.pipe(z.number().min(0).max(1)),
     RATE_LIMIT_PER_MIN: int,

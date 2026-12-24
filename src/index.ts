@@ -26,6 +26,7 @@ const app = createApp({
   minSimilarity: config.MIN_SIMILARITY,
   chunkSize: config.CHUNK_SIZE,
   chunkOverlap: config.CHUNK_OVERLAP,
+  maxChunks: config.MAX_CHUNKS_PER_DOC,
   maxUploadMb: config.MAX_UPLOAD_MB,
   rateLimitPerMin: config.RATE_LIMIT_PER_MIN,
   corsOrigins: config.CORS_ORIGINS,

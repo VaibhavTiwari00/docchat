@@ -19,6 +19,7 @@ const app = createApp({
   minSimilarity: 0.25,
   chunkSize: 800,
   chunkOverlap: 120,
+  maxChunks: 2000,
   maxUploadMb: 1,
   rateLimitPerMin: 1000,
   corsOrigins: [],

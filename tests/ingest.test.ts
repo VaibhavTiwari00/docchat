@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDb, type Db } from '../src/lib/db.js';
 import { EmbeddingsError, type EmbeddingsClient } from '../src/lib/embeddings.js';
 import { createLogger } from '../src/lib/logger.js';
@@ -35,8 +35,15 @@ async function newDocument(): Promise<string> {
   return row!.id;
 }
 
-async function ingest(id: string, text: string, embeddings: EmbeddingsClient) {
-  const deps = { db, embeddings, logger: createLogger('silent'), chunkSize: 200, chunkOverlap: 40 };
+async function ingest(id: string, text: string, embeddings: EmbeddingsClient, maxChunks = 2000) {
+  const deps = {
+    db,
+    embeddings,
+    logger: createLogger('silent'),
+    chunkSize: 200,
+    chunkOverlap: 40,
+    maxChunks,
+  };
   await ingestDocument(deps, id, Buffer.from(text), 'text/plain');
 }
 
@@ -103,5 +110,33 @@ describe('ingestDocument', () => {
       status: 'failed',
       error: 'The file has no readable text',
     });
+  });
+
+  it('fails a document with too many chunks before embedding anything', async () => {
+    const id = await newDocument();
+    const embed = vi.fn(fakeEmbeddings.embed);
+
+    await ingest(id, text, { embed }, 2);
+
+    expect(await documentState(id)).toMatchObject({
+      status: 'failed',
+      error: 'The document is too long: more than 2 chunks',
+      chunks: 0,
+    });
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it('stores text that contained control characters', async () => {
+    const id = await newDocument();
+
+    // Postgres rejects NUL (\u0000) in text columns, so this only works after cleaning.
+    await ingest(id, `Refunds\u0000 take\u001b[31m 30 days.`, fakeEmbeddings);
+
+    const [chunk] = await db.query<{ content: string }>(
+      'SELECT content FROM chunks WHERE document_id = $1',
+      [id],
+    );
+    // The chunker also collapses the double space that the replacement leaves.
+    expect(chunk!.content).toBe('Refunds take [31m 30 days.');
   });
 });

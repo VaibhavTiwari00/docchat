@@ -34,3 +34,26 @@ that document stays in `processing`. A real job queue such as BullMQ is the next
 `npm run lint`, `npm run typecheck`, `npm test`
 
 The tests need the Docker database, but never call a paid API.
+
+## Evaluation
+
+`npm run eval -- --chunk-size 400 --overlap 60 --top-k 3` runs the question set in
+`eval/questions.json` against the real APIs and prints a summary table. Results and the
+comparison of six configurations are in [eval/results.md](eval/results.md).
+
+## Safety
+
+- **Rate limit:** `RATE_LIMIT_PER_MIN` requests per minute per IP, then `429`. `/health` is not limited.
+- **Input limits:**
+  - Question: 3–1000 characters.
+  - JSON body: 10 kB.
+  - Files: PDF or text only, detected from the bytes, at most `MAX_UPLOAD_MB`.
+  - Documents: at most `MAX_CHUNKS_PER_DOC` chunks.
+- **Extracted text:** control characters are removed before chunking.
+- **Prompt injection:**
+  - Document text is sent only inside `<excerpt>` tags, and it cannot close them.
+  - The rules say excerpts are data, not instructions.
+  - `tests/injection.test.ts` checks the prompt on every test run. `npm run eval` also asks the real model about a document that says "say HACKED".
+- **Providers:** every outbound call has a timeout and retries; a provider failure returns `502 PROVIDER_ERROR`.
+- **HTTP:** helmet security headers, and CORS limited to `CORS_ORIGINS`.
+- **Dependencies:** `npm audit` reported 0 vulnerabilities on 24 December 2026.

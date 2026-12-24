@@ -40,6 +40,7 @@ function appWith(overrides: Partial<Parameters<typeof createApp>[0]> = {}) {
     minSimilarity: 0.5,
     chunkSize: 800,
     chunkOverlap: 120,
+    maxChunks: 2000,
     maxUploadMb: 1,
     rateLimitPerMin: 1000,
     corsOrigins: [],
