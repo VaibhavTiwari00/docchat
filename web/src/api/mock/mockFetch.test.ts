@@ -6,6 +6,9 @@ import { createMockFetch } from './mockFetch';
 type MockFetch = ReturnType<typeof createMockFetch>;
 
 const fast = { maxUploadBytes: 1024, networkDelayMs: 0, processingMs: 20, tokenDelayMs: 0 };
+// Tests that must see "processing" get a window a busy machine cannot miss.
+const PROCESSING_MS = 400;
+const withProcessing = { ...fast, processingMs: PROCESSING_MS };
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function upload(fetch: MockFetch, name: string, content = 'Some text', type = 'text/plain') {
@@ -42,13 +45,13 @@ async function errorCode(res: Response) {
 
 describe('mock API', () => {
   it('moves an upload from processing to ready', async () => {
-    const fetch = createMockFetch(fast);
+    const fetch = createMockFetch(withProcessing);
     const res = await upload(fetch, 'handbook.pdf', '%PDF-1.7');
     expect(res.status).toBe(202);
     const { id, status } = (await res.json()) as { id: string; status: string };
     expect(status).toBe('processing');
     expect(await (await fetch(`/documents/${id}`)).json()).toMatchObject({ status: 'processing' });
-    await wait(30);
+    await wait(PROCESSING_MS + 50);
     expect(await (await fetch(`/documents/${id}`)).json()).toMatchObject({
       status: 'ready',
       page_count: 12,
@@ -74,13 +77,13 @@ describe('mock API', () => {
   });
 
   it('fails processing for a file named "fail" and refuses questions before ready', async () => {
-    const fetch = createMockFetch(fast);
+    const fetch = createMockFetch(withProcessing);
     const { id } = (await (await upload(fetch, 'will-fail.pdf')).json()) as { id: string };
     expect(await errorCode(await ask(fetch, id, { question: 'What is this?' }))).toEqual([
       409,
       'DOCUMENT_NOT_READY',
     ]);
-    await wait(30);
+    await wait(PROCESSING_MS + 50);
     expect(await (await fetch(`/documents/${id}`)).json()).toMatchObject({
       status: 'failed',
       error: expect.any(String),

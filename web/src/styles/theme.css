@@ -24,6 +24,7 @@
   --text-md: 1.0625rem;
   --text-lg: 1.3125rem;
   --text-xl: 1.75rem;
+  --text-2xl: clamp(2.1rem, 1.5rem + 2.4vw, 3.25rem);
   --text-display: clamp(2.6rem, 1.4rem + 4.6vw, 5.25rem);
 
   --leading-display: 0.98;
@@ -52,6 +53,7 @@
   --page-max: 78rem;
   --page-gutter: clamp(1.25rem, 5vw, 4rem);
   --margin-column: 18rem;
+  --column-narrow: 40rem;
   --margin-rule-offset: clamp(0.5rem, 2.5vw, 2rem);
 
   /* Lines and corners: paper is cut, not rounded. */
@@ -65,6 +67,7 @@
   --duration-fast: 120ms;
   --duration-base: 220ms;
   --duration-slow: 640ms;
+  --duration-loop: 1400ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --stagger: 80ms;
 
@@ -80,6 +83,8 @@
   --color-ink: #1d1a16;
   --color-ink-muted: #5e564b;
   --color-line: #d6cbb9;
+  /* Lines that outline a control: 3:1 or more against paper, as WCAG asks for UI parts. */
+  --color-line-strong: #93846c;
   --color-rule: rgb(29 26 22 / 0.055);
   --color-margin-rule: rgb(181 54 27 / 0.3);
   --color-accent: #b5361b;
@@ -105,6 +110,7 @@
     --color-ink: #efe7d8;
     --color-ink-muted: #b9ad99;
     --color-line: #3a332a;
+    --color-line-strong: #7d7160;
     --color-rule: rgb(239 231 216 / 0.045);
     --color-margin-rule: rgb(255 122 89 / 0.28);
     --color-accent: #ff7a59;
@@ -132,6 +138,7 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
+    --duration-loop: 0ms;
     --stagger: 0ms;
   }
 }

@@ -84,6 +84,11 @@ button:disabled {
   outline-offset: 3px;
 }
 
+/* Headings the app focuses after a screen change are not controls: no focus ring. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
 ::selection {
   background-color: var(--color-highlight);
   color: var(--color-ink);

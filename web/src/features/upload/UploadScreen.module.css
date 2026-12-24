@@ -52,7 +52,7 @@
 }
 
 .note {
-  max-width: 38em;
+  max-width: var(--column-narrow);
   margin-top: var(--space-6);
   padding: var(--space-3) var(--space-4);
   border-left: var(--border-strong) solid var(--color-warning);
