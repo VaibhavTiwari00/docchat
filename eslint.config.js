@@ -5,7 +5,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['dist', 'node_modules']),
+  // web/ is a separate app with its own ESLint config and dependencies.
+  globalIgnores(['dist', 'node_modules', 'web']),
   js.configs.recommended,
   tseslint.configs.recommended,
   // public/ runs in the browser, so names like document and fetch exist there.

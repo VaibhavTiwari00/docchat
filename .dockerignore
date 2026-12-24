@@ -11,4 +11,5 @@ coverage
 .github
 .claude
 .vscode
+web
 *.log
