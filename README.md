@@ -15,6 +15,15 @@ You need Node.js 26 and Docker.
 
 Postgres runs on port 5433, so it does not clash with a local install on 5432.
 
+## Run with Docker
+
+1. Copy `.env.example` to `.env` and fill in the API keys.
+2. Run `docker compose up --build`.
+3. Open http://localhost:3000.
+
+The app container applies pending migrations on start, runs as a non-root user, and waits for the database to be healthy.
+If port 3000 is taken, run `APP_PORT=3200 docker compose up --build` and open that port instead.
+
 ## Structure
 
 Each request goes `routes` → `controllers` → `services` → `lib`.

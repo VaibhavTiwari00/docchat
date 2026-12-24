@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { config } from '../src/config.js';
-import { createDb, type Db } from '../src/lib/db.js';
-import { createLogger } from '../src/lib/logger.js';
+import { config } from './config.js';
+import { createDb, type Db } from './lib/db.js';
+import { createLogger } from './lib/logger.js';
 
 const migrationsDir = new URL('../migrations/', import.meta.url);
 const logger = createLogger(config.LOG_LEVEL);

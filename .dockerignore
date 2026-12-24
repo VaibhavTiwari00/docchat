@@ -1,0 +1,14 @@
+# Keep secrets, local builds and things the image does not need out of the build context.
+.env
+.env.*
+node_modules
+dist
+eval
+tests
+scripts
+coverage
+.git
+.github
+.claude
+.vscode
+*.log

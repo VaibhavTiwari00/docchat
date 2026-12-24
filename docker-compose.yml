@@ -15,5 +15,21 @@ services:
       timeout: 3s
       retries: 20
 
+  app:
+    build: .
+    # Keys and settings come from your .env file, which never goes into the image.
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      # Inside the compose network the database is reached by its service name.
+      DATABASE_URL: postgres://docchat:docchat@postgres:5432/docchat
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgdata:
