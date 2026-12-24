@@ -1,10 +1,13 @@
 import type { ZodType } from 'zod';
+import { readAskEvents } from './ask';
 import { ApiError, isAbortError } from './errors';
 import type { Transport } from './transport';
 import {
   apiErrorBodySchema,
   documentInfoSchema,
   uploadedDocumentSchema,
+  type AskEvent,
+  type AskRequest,
   type DocumentInfo,
   type UploadedDocument,
 } from './types';
@@ -53,6 +56,25 @@ export function createApi(transport: Transport) {
         cache: 'no-store',
       });
       return readJson(res, documentInfoSchema);
+    },
+
+    /**
+     * POST /documents/:id/ask: the answer as a stream of typed events. A refusal before the
+     * stream starts (such as 409 or 429) throws an ApiError, like every other call.
+     */
+    async *ask(
+      documentId: string,
+      body: AskRequest,
+      signal?: AbortSignal,
+    ): AsyncGenerator<AskEvent> {
+      const res = await request(`/documents/${encodeURIComponent(documentId)}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+        body: JSON.stringify(body),
+        signal,
+      });
+      if (!res.body) throw new ApiError(res.status, 'BAD_RESPONSE', 'The answer stream is missing');
+      yield* readAskEvents(res.body);
     },
   };
 }

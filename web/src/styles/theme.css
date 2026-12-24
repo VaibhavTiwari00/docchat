@@ -55,6 +55,9 @@
   --margin-column: 18rem;
   --column-narrow: 40rem;
   --margin-rule-offset: clamp(0.5rem, 2.5vw, 2rem);
+  /* Chat: the "Q"/"A" marks' column, and the width answers are set in for easy reading. */
+  --chat-marker: 2.5rem;
+  --chat-measure: 44rem;
 
   /* Lines and corners: paper is cut, not rounded. */
   --border-thin: 1px;
@@ -130,6 +133,13 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
+}
+
+/* Small screens: a narrower margin for the "Q"/"A" marks leaves more room for the text. */
+@media (max-width: 40rem) {
+  :root {
+    --chat-marker: 1.75rem;
+  }
 }
 
 /* People who ask for less motion get none: every duration becomes instant. */

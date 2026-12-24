@@ -17,6 +17,17 @@ export default defineConfig(
       reactRefresh.configs.vite,
     ],
     languageOptions: { globals: globals.browser },
+    rules: {
+      // Safari before 16.4 cannot parse regex lookbehind, (?<=…) or (?<!…): one such literal
+      // makes the whole bundle fail to load there, and the build still targets Safari 16.0.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]',
+          message: 'Regex lookbehind breaks Safari before 16.4; rewrite without (?<= or (?<!.',
+        },
+      ],
+    },
   },
   prettier,
 );

@@ -47,6 +47,42 @@ describe('API client', () => {
     await expect(aborted.getDocument('x')).rejects.toMatchObject({ name: 'AbortError' });
   });
 
+  it('streams an answer as typed events, meta first and done last', async () => {
+    const api = createApi(createMockFetch(fast));
+    const doc = await api.uploadDocument(new File(['Hello'], 'notes.txt', { type: 'text/plain' }));
+    const events = [];
+    for await (const event of api.ask(doc.id, { question: 'How much is a hotel night?' })) {
+      events.push(event);
+    }
+    expect(events[0]).toMatchObject({ type: 'meta', data: { rewrittenQuestion: null } });
+    expect(events[1]).toMatchObject({ type: 'sources', data: [{ page: 7 }] });
+    const text = events
+      .filter((event) => event.type === 'token')
+      .map((event) => event.data.text)
+      .join('');
+    expect(events.at(-1)).toMatchObject({ type: 'done', data: { answer: text } });
+  });
+
+  it('skips stream events it does not know or cannot read', async () => {
+    const body =
+      'event: party\ndata: {}\n\n' +
+      'event: token\ndata: not json\n\n' +
+      'event: token\ndata: {"text":"Hi"}\n\n';
+    const events = [];
+    for await (const event of answering(body, 200, 'text/event-stream').ask('doc', {
+      question: 'Hello?',
+    })) {
+      events.push(event);
+    }
+    expect(events).toEqual([{ type: 'token', data: { text: 'Hi' } }]);
+  });
+
+  it('throws a refusal such as 409 before any event', async () => {
+    const refusal = '{"error":{"code":"DOCUMENT_NOT_READY","message":"Document is processing"}}';
+    const events = answering(refusal, 409).ask('doc', { question: 'Hello?' });
+    await expect(events.next()).rejects.toMatchObject({ status: 409, code: 'DOCUMENT_NOT_READY' });
+  });
+
   it('describes errors in plain words and says when a retry makes sense', () => {
     expect(describeError(new ApiError(429, 'RATE_LIMITED', 'Too many'))).toEqual({
       message: 'Too many requests. Try again in a moment.',

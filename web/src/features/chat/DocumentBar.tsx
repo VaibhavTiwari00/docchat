@@ -5,10 +5,13 @@ import styles from './DocumentBar.module.css';
 interface Props {
   document: DocumentInfo;
   onNewDocument: () => void;
+  onNewChat: () => void;
+  /** Nothing to clear yet: the conversation is empty. */
+  newChatDisabled: boolean;
 }
 
-/** Which document the chat is about, and the way to switch to another one. */
-export function DocumentBar({ document, onNewDocument }: Props) {
+/** Which document the chat is about, a fresh start, and the way to another document. */
+export function DocumentBar({ document, onNewDocument, onNewChat, newChatDisabled }: Props) {
   const pages = document.page_count;
   return (
     <div className={styles.bar}>
@@ -23,7 +26,12 @@ export function DocumentBar({ document, onNewDocument }: Props) {
           </span>
         )}
       </p>
-      <Button onClick={onNewDocument}>New document</Button>
+      <div className={styles.actions}>
+        <Button onClick={onNewChat} disabled={newChatDisabled}>
+          New chat
+        </Button>
+        <Button onClick={onNewDocument}>New document</Button>
+      </div>
     </div>
   );
 }

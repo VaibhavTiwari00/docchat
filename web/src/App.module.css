@@ -16,8 +16,11 @@
   pointer-events: none;
 }
 
+/* A column, so a screen can fill the height left under the header (the chat does). */
 .main {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   width: 100%;
   max-width: var(--page-max);
   margin-inline: auto;

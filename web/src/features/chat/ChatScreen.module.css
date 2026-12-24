@@ -1,10 +1,13 @@
 .screen {
-  padding-bottom: var(--space-9);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
 }
 
 .empty {
-  max-width: 42rem;
-  padding-top: var(--space-8);
+  flex: 1;
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
+  padding-block: var(--space-8) var(--space-6);
 }
 
 .title {
@@ -13,8 +16,78 @@
 }
 
 .lede {
+  max-width: 36em;
   margin-top: var(--space-3);
   font-size: var(--text-lg);
   line-height: var(--leading-lede);
   color: var(--color-ink-muted);
+}
+
+.tryLabel {
+  margin-top: var(--space-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
+  font-size: var(--text-sm);
+  text-align: left;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.suggestion:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.suggestion:disabled {
+  opacity: 0.55;
+}
+
+.conversation {
+  flex: 1;
+}
+
+/* The composer stays at the bottom of the screen; answers fade out beneath it. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-header);
+  margin-top: auto;
+  padding-block: var(--space-5) var(--space-4);
+  background-image: linear-gradient(to bottom, transparent, var(--color-paper) var(--space-5));
+}
+
+.dockInner {
+  position: relative;
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
+}
+
+.latest {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-2));
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-thin) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-raised);
 }
