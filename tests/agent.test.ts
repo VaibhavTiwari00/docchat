@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { createDb } from '../src/lib/db.js';
 import type { LlmClient, ToolMessage } from '../src/lib/llm.js';
 import { createLogger } from '../src/lib/logger.js';
-import { stepLimitNote } from '../src/prompts/agent.js';
+import { AGENT_HISTORY_RULE, stepLimitNote } from '../src/prompts/agent.js';
 import { HISTORY_RULE } from '../src/prompts/answer.js';
 import { createApp } from '../src/server.js';
 import { tools } from '../src/tools/index.js';
@@ -335,6 +335,126 @@ describe('agent mode', () => {
     expect(events.at(-1)!.data.toolCalls).toHaveLength(3);
   });
 
+  it('runs at most 5 tool calls of one turn and refuses the rest', async () => {
+    const calc = { name: 'calculate', input: { expression: '1 + 1' } };
+    const { llm, prompts } = scriptedLlm([
+      { toolCalls: Array.from({ length: 7 }, () => calc) },
+      { text: 'Two.' },
+    ]);
+
+    const { events } = await askAgent(appWith({ llm }), { question: 'Hotel cap?' });
+
+    const tool = ofType(events, 'tool');
+    // The first search, five calls that ran, then two refused ones without input.
+    expect(tool.filter((t) => t.status === 'finished').map((t) => t.ok)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(tool.filter((t) => t.status === 'started').slice(-2)).toEqual([
+      { name: 'calculate', status: 'started' },
+      { name: 'calculate', status: 'started' },
+    ]);
+    const results = toolMessage(prompts[1]!.messages).results;
+    expect(results.slice(0, 5).map((r) => r.content)).toEqual(Array(5).fill('1 + 1 = 2'));
+    expect(results.slice(5)).toEqual([
+      expect.objectContaining({
+        isError: true,
+        content: 'Too many tool calls at once; make fewer, more targeted calls.',
+      }),
+      expect.objectContaining({ isError: true }),
+    ]);
+    expect(events.at(-1)!.data).toMatchObject({ answer: 'Two.', steps: 2 });
+    expect(events.at(-1)!.data.toolCalls).toHaveLength(8);
+  });
+
+  it('runs at most 10 tool calls in one answer, the first search included', async () => {
+    const five = Array.from({ length: 5 }, () => ({
+      name: 'calculate',
+      input: { expression: '2 * 3' },
+    }));
+    const { llm, prompts } = scriptedLlm([
+      { toolCalls: five },
+      { toolCalls: five },
+      { text: 'Six.' },
+    ]);
+
+    const { events } = await askAgent(appWith({ llm }), { question: 'Hotel cap?' });
+
+    // 1 + 5 + 4 calls ran; the last call of the second turn was refused.
+    const finished = ofType(events, 'tool').filter((t) => t.status === 'finished');
+    expect(finished.map((t) => t.ok)).toEqual([...Array<boolean>(10).fill(true), false]);
+    expect(toolMessage(prompts[2]!.messages).results.at(-1)).toMatchObject({
+      isError: true,
+      content: 'The tool call limit for this answer is reached; answer with the excerpts you have.',
+    });
+    expect(events.at(-1)!.data).toMatchObject({ answer: 'Six.', steps: 3 });
+  });
+
+  it('saves nothing when the client leaves in the middle of an answer', async () => {
+    const app = appWith({ llm: scriptedLlm([{ text: 'Rs 4,500 per night [1].' }]).llm });
+    const first = await askAgent(app, { question: 'What is the hotel cap?' });
+    const conversationId = first.events[0]!.data.conversationId;
+
+    // A model that writes a little, then waits until the request is aborted.
+    let sawAbort!: () => void;
+    const aborted = new Promise<void>((resolve) => (sawAbort = resolve));
+    const hanging: LlmClient = {
+      stream: () => {
+        throw new Error('not used');
+      },
+      async *streamWithTools(_prompt, signal) {
+        yield { type: 'text', text: 'Meals are ' };
+        await new Promise<void>((resolve) => {
+          signal?.addEventListener('abort', () => resolve(), { once: true });
+        });
+        sawAbort();
+        signal?.throwIfAborted();
+      },
+    };
+    const rewrite = recordingLlm('What is the daily meal allowance?');
+    const server = appWith({ llm: hanging, rewriteLlm: rewrite.llm }).listen(0);
+    const { port } = server.address() as { port: number };
+    const client = new AbortController();
+
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/documents/${documentId}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'And meals?', conversationId, mode: 'agent' }),
+        signal: client.signal,
+      });
+      // Read until the first piece of the answer arrives, then leave.
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let received = '';
+      while (!received.includes('event: token')) {
+        const { value, done } = await reader.read();
+        if (done) throw new Error(`The stream ended before the answer: ${received}`);
+        received += decoder.decode(value, { stream: true });
+      }
+      client.abort();
+      await aborted;
+      // Give a wrongly placed save (for example in a finally block) time to happen.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } finally {
+      server.close();
+    }
+
+    const stored = await request(app).get(
+      `/documents/${documentId}/conversations/${conversationId}`,
+    );
+    expect(stored.body.messages.map((m: { content: string }) => m.content)).toEqual([
+      'What is the hotel cap?',
+      'Rs 4,500 per night [1].',
+    ]);
+  });
+
   it('stops a tool that takes too long and tells the model', async () => {
     const slow = defineTool({
       name: 'slow_tool',
@@ -409,7 +529,11 @@ describe('agent mode', () => {
     const last = (messages[2] as { content: string }).content;
     expect(last.startsWith('First search for "What is the daily meal allowance?":')).toBe(true);
     expect(last.endsWith('Question: And for food?')).toBe(true);
-    expect(prompts[1]!.system).toContain(HISTORY_RULE);
+    // Agent mode has its own history rule: simple mode's points at "the last message",
+    // which in agent mode is often a tool result such as a calculation.
+    expect(prompts[0]!.system).not.toContain(AGENT_HISTORY_RULE);
+    expect(prompts[1]!.system).toContain(AGENT_HISTORY_RULE);
+    expect(prompts[1]!.system).not.toContain(HISTORY_RULE);
   });
 
   it('follows DEFAULT_ASK_MODE when the request names no mode', async () => {

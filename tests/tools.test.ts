@@ -169,8 +169,18 @@ describe('calculate', () => {
   });
 
   it('explains thousands separators and refuses a division by zero', () => {
-    expect(() => evaluateExpression('4,500 + 3,000')).toThrow(/without thousands separators/);
+    expect(() => evaluateExpression('4,500 + 3,000')).toThrow(/Remove thousands separators/);
     expect(() => evaluateExpression('1 / 0')).toThrow(/not a finite number/);
+  });
+
+  it('refuses separators inside functions instead of reading them as arguments', () => {
+    // Without the check, mathjs would read this as max(4, 500, 3, 0) and answer 500.
+    expect(() => evaluateExpression('max(4,500, 3,000)')).toThrow(/Remove thousands separators/);
+    expect(() => evaluateExpression('1,234,567 * 2')).toThrow(/Remove thousands separators/);
+    // Real argument lists still work: a space after the comma, or not three digits.
+    expect(evaluateExpression('max(4500, 3000)')).toBe('4500');
+    expect(evaluateExpression('max(1, 200)')).toBe('200');
+    expect(evaluateExpression('round(3.14159,2)')).toBe('3.14');
   });
 
   it('returns the expression with its result', async () => {
@@ -237,5 +247,15 @@ describe('document scoping', () => {
     const output = await searchDocument.handler({ query: 'parking rules' }, context(ids.handbook!));
 
     expect(output).toEqual({ text: expect.stringContaining('No excerpts matched') });
+  });
+
+  it('search_document hands its signal to the embedding call, so a timeout stops it', async () => {
+    const embed = vi.fn(embeddings.embed);
+    const ctx = context(ids.handbook!);
+    ctx.retrieval = { ...ctx.retrieval, embeddings: { embed } };
+
+    await searchDocument.handler({ query: 'hotel cap' }, ctx);
+
+    expect(embed).toHaveBeenCalledWith(['hotel cap'], 'query', ctx.signal);
   });
 });

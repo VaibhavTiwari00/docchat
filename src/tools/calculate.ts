@@ -95,13 +95,23 @@ function checkNode(node: MathNode, path: string, parent: MathNode | null): void 
   throw new ToolError(ALLOWED);
 }
 
+/**
+ * To a person "4,500" is one number; to mathjs the comma separates two arguments, so
+ * max(4,500, 3,000) would quietly compute max(4, 500, 3, 0) = 500. A comma followed by
+ * exactly three digits is therefore refused before parsing. Function arguments can still
+ * be separated with a comma and a space, as in max(1, 200).
+ */
+const THOUSANDS_SEPARATOR = /\d,\d{3}(?!\d)/;
+
 function parse(expression: string): MathNode {
+  if (THOUSANDS_SEPARATOR.test(expression)) {
+    throw new ToolError(
+      'Remove thousands separators: write 4500, not 4,500. Separate function arguments with a comma and a space, as in max(1, 200).',
+    );
+  }
   try {
     return math.parse(expression);
   } catch (err) {
-    if (/\d,\d{3}/.test(expression)) {
-      throw new ToolError('Write numbers without thousands separators: 4500, not 4,500.');
-    }
     throw new ToolError(`Could not read the expression: ${(err as Error).message}`);
   }
 }

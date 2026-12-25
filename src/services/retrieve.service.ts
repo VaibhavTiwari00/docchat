@@ -37,13 +37,19 @@ async function findNearestChunks(db: Db, documentId: string, vector: number[], l
   );
 }
 
-/** Finds the chunks closest in meaning to the question. Returns [] when nothing is close enough. */
+/**
+ * Finds the chunks closest in meaning to the question. Returns [] when nothing is close
+ * enough. The signal stops the embedding request; the database query is too short to need it.
+ */
 export async function retrieveChunks(
   deps: RetrieveDeps,
   documentId: string,
   question: string,
+  signal?: AbortSignal,
 ): Promise<RetrievedChunk[]> {
-  const [vector] = await deps.embeddings.embed([question], 'query');
+  const [vector] = signal
+    ? await deps.embeddings.embed([question], 'query', signal)
+    : await deps.embeddings.embed([question], 'query');
   const chunks = await findNearestChunks(deps.db, documentId, vector!, deps.topK);
   return chunks.filter((chunk) => chunk.score >= deps.minSimilarity);
 }

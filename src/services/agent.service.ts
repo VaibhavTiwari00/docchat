@@ -33,6 +33,24 @@ import type { Source, SourceList } from './sources.js';
 /** A tool that takes longer than this is stopped, and the model is told so. */
 export const TOOL_TIMEOUT_MS = 10_000;
 
+/**
+ * AGENT_MAX_STEPS limits model calls, not tool calls: one turn can ask for many calls at
+ * once, by mistake or because text in the document told it to. Each call costs time and
+ * an embedding request, so only this many run per turn, and per answer (the first search
+ * included). Calls beyond that get an error result, and the model can still answer.
+ */
+export const MAX_TOOL_CALLS_PER_TURN = 5;
+export const MAX_TOOL_CALLS_PER_ANSWER = 10;
+
+const TOO_MANY_AT_ONCE = {
+  text: 'Too many tool calls at once; make fewer, more targeted calls.',
+  code: 'TOO_MANY_CALLS',
+};
+const TOO_MANY_IN_ANSWER = {
+  text: 'The tool call limit for this answer is reached; answer with the excerpts you have.',
+  code: 'TOO_MANY_CALLS',
+};
+
 export interface AgentDeps {
   llm: LlmClient;
   db: Db;
@@ -77,7 +95,6 @@ export interface AgentResult {
   toolCalls: ToolCallRecord[];
   /** Model calls made, including the best-effort answer after the limit. */
   steps: number;
-  stoppedAtLimit: boolean;
 }
 
 class ToolTimeoutError extends Error {
@@ -128,13 +145,15 @@ interface CallOutcome {
 /**
  * Runs one tool call and reports it: started, sources (if any), finished. Unknown tools,
  * invalid input, failures and timeouts become an error result for the model, which can
- * then try again: a tool problem never ends the request.
+ * then try again: a tool problem never ends the request. A call over the limits is
+ * refused the same way, without running.
  */
 async function* runToolCall(
   call: ToolCallBlock,
   deps: AgentDeps,
   input: AgentInput,
   signal: AbortSignal | undefined,
+  refusal?: { text: string; code: string },
 ): AsyncGenerator<AgentEvent, CallOutcome> {
   const started = Date.now();
   const tool = (deps.tools ?? defaultTools).find((candidate) => candidate.name === call.name);
@@ -156,6 +175,13 @@ async function* runToolCall(
       } satisfies CallOutcome,
     };
   };
+
+  if (refusal) {
+    yield { event: 'tool', data: { name, status: 'started' } };
+    const done = finish(false, refusal.text, refusal.code);
+    yield done.event;
+    return done.outcome;
+  }
 
   if (!tool) {
     yield { event: 'tool', data: { name, status: 'started' } };
@@ -262,6 +288,8 @@ export async function* runAgent(
   let answer = '';
   let usage: Usage = { inputTokens: 0, outputTokens: 0 };
   const toolCalls: ToolCallRecord[] = [first.record];
+  // Calls that ran (or were checked and failed) count towards the limit; refused ones do not.
+  let callsRun = 1;
 
   for (let step = 1; ; step++) {
     const limitReached = step > deps.maxSteps;
@@ -296,20 +324,31 @@ export async function* runAgent(
     const calls = turn.content.filter(
       (block): block is ToolCallBlock => block.type === 'tool_call',
     );
-    if (calls.length === 0 || limitReached) {
+    if (turn.stopReason !== 'tool_call' || calls.length === 0 || limitReached) {
       if (limitReached) {
+        deps.logger.warn(
+          { maxSteps: deps.maxSteps, toolCalls: toolCalls.length },
+          'agent stopped at the step limit',
+        );
         const note = `${answer.trim() === '' ? '' : '\n\n'}${stepLimitNote(deps.maxSteps)}`;
         answer += note;
         yield { event: 'token', data: { text: note } };
       }
-      return { answer, usage, toolCalls, steps: step, stoppedAtLimit: limitReached };
+      return { answer, usage, toolCalls, steps: step };
     }
 
     messages.push({ role: 'assistant', content: turn.content });
     const results: ToolResult[] = [];
     // One after the other, so the citation numbers follow the order of the calls.
-    for (const call of calls) {
-      const { result, record } = yield* runToolCall(call, deps, input, signal);
+    for (const [i, call] of calls.entries()) {
+      const refusal =
+        i >= MAX_TOOL_CALLS_PER_TURN
+          ? TOO_MANY_AT_ONCE
+          : callsRun >= MAX_TOOL_CALLS_PER_ANSWER
+            ? TOO_MANY_IN_ANSWER
+            : undefined;
+      if (!refusal) callsRun += 1;
+      const { result, record } = yield* runToolCall(call, deps, input, signal, refusal);
       results.push(result);
       toolCalls.push(record);
     }

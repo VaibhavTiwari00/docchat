@@ -23,7 +23,8 @@ export const searchDocument = defineTool({
   }),
   async handler({ query, topK }, ctx) {
     const retrieval = { ...ctx.retrieval, topK: topK ?? ctx.retrieval.topK };
-    const chunks = await retrieveChunks(retrieval, ctx.documentId, query);
+    // The signal stops the embedding request when the tool runs out of time.
+    const chunks = await retrieveChunks(retrieval, ctx.documentId, query, ctx.signal);
     if (chunks.length === 0) {
       return {
         text: 'No excerpts matched this query. Search for one topic at a time with a short query, or read a page with get_page.',

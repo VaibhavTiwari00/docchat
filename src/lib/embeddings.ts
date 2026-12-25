@@ -8,8 +8,11 @@ import { fetchWithRetry } from './retry.js';
  * The same model must embed the chunks and the questions, or the numbers do not match.
  */
 export interface EmbeddingsClient {
-  /** Voyage embeds documents and questions a little differently, so say which one this is. */
-  embed(texts: string[], inputType?: InputType): Promise<number[][]>;
+  /**
+   * Voyage embeds documents and questions a little differently, so say which one this is.
+   * The signal stops the request and its retries, for example when a tool runs out of time.
+   */
+  embed(texts: string[], inputType?: InputType, signal?: AbortSignal): Promise<number[][]>;
 }
 
 export type InputType = 'document' | 'query';
@@ -69,18 +72,26 @@ export function createEmbeddings(options: EmbeddingsOptions): EmbeddingsClient {
 
   const { url, body } = providers[provider];
 
-  async function embedBatch(texts: string[], inputType: InputType): Promise<number[][]> {
-    const send = () =>
-      fetchFn(url, {
+  async function embedBatch(
+    texts: string[],
+    inputType: InputType,
+    signal?: AbortSignal,
+  ): Promise<number[][]> {
+    const send = () => {
+      const timeout = AbortSignal.timeout(30_000);
+      return fetchFn(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body(model, texts, dimensions, inputType)),
-        signal: AbortSignal.timeout(30_000),
+        signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
       });
+    };
 
-    const response = await fetchWithRetry(send, { maxRetries, baseDelayMs }).catch((cause) => {
-      throw new EmbeddingsError('Embeddings provider is not reachable', { cause });
-    });
+    const response = await fetchWithRetry(send, { maxRetries, baseDelayMs, signal }).catch(
+      (cause) => {
+        throw new EmbeddingsError('Embeddings provider is not reachable', { cause });
+      },
+    );
     if (!response.ok) {
       // Status only: the response body could echo our input text.
       throw new EmbeddingsError(`Embeddings request failed with status ${response.status}`);
@@ -95,11 +106,11 @@ export function createEmbeddings(options: EmbeddingsOptions): EmbeddingsClient {
   }
 
   return {
-    async embed(texts, inputType = 'document') {
+    async embed(texts, inputType = 'document', signal) {
       const vectors: number[][] = [];
       // Send texts in batches: one request per text would be slow and hit rate limits.
       for (let i = 0; i < texts.length; i += batchSize) {
-        vectors.push(...(await embedBatch(texts.slice(i, i + batchSize), inputType)));
+        vectors.push(...(await embedBatch(texts.slice(i, i + batchSize), inputType, signal)));
       }
       return vectors;
     },
