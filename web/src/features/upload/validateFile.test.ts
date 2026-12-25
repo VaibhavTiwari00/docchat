@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { errors } from '../../copy';
 import { formatSize, validateFile } from './validateFile';
 
 const MB = 1024 * 1024;
@@ -15,10 +14,10 @@ describe('validateFile', () => {
   });
 
   it('rejects other types, empty files and files over the limit', () => {
-    expect(validateFile(file('photo.png', 10, 'image/png'), MB)).toBe(errors.unsupportedType);
-    expect(validateFile(file('report.docx', 10), MB)).toBe(errors.unsupportedType);
+    expect(validateFile(file('photo.png', 10, 'image/png'), MB)).toMatch(/not a PDF or \.txt/);
+    expect(validateFile(file('report.docx', 10), MB)).toMatch(/not a PDF or \.txt/);
     expect(validateFile(file('empty.txt', 0), MB)).toBe('“empty.txt” is empty.');
-    expect(validateFile(file('big.pdf', MB + 1), MB)).toBe(errors.tooLarge);
+    expect(validateFile(file('big.pdf', MB + 1), MB)).toBe('“big.pdf” is larger than 1 MB.');
   });
 
   it('formats sizes for people', () => {

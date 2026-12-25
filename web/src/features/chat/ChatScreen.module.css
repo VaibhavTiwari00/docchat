@@ -1,25 +1,35 @@
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .empty {
   flex: 1;
-  max-width: var(--measure-answer);
-  padding-block: var(--space-7) var(--space-6);
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
+  padding-block: var(--space-8) var(--space-6);
 }
 
 .title {
-  font: var(--type-title);
-  color: var(--color-text);
-  overflow-wrap: anywhere;
+  font-size: var(--text-2xl);
+  letter-spacing: var(--tracking-display);
 }
 
 .lede {
+  max-width: 36em;
   margin-top: var(--space-3);
-  font: var(--type-answer);
-  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lede);
+  color: var(--color-ink-muted);
 }
 
 .tryLabel {
   margin-top: var(--space-6);
-  font: var(--type-ui);
-  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
 }
 
 .suggestions {
@@ -31,16 +41,48 @@
   list-style: none;
 }
 
+.suggestion {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
+  font-size: var(--text-sm);
+  text-align: left;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.suggestion:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.suggestion:disabled {
+  opacity: 0.55;
+}
+
 .conversation {
   flex: 1;
 }
 
 /* While an earlier chat loads: one quiet line where the turns will be. */
 .restoring {
-  max-width: var(--measure-answer);
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
   padding-block: var(--space-6);
-  font: var(--type-meta);
-  color: var(--color-text-muted);
+  padding-left: var(--chat-marker);
+  color: var(--color-ink-muted);
+  animation: breathe var(--duration-loop) ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restoring {
+    animation: none;
+  }
 }
 
 .problem {
@@ -49,12 +91,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
-  max-width: var(--measure-answer);
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
   margin-block: var(--space-6);
   padding: var(--space-4);
-  border-left: var(--line-strong) solid var(--color-danger);
-  background-color: var(--color-surface-raised);
-  font: var(--type-ui);
+  border-left: var(--border-strong) solid var(--color-warning);
+  background-color: var(--color-warning-surface);
+  font-size: var(--text-sm);
 }
 
 .problemActions {
@@ -73,49 +115,36 @@
   column-gap: var(--space-4);
   margin-bottom: var(--space-6);
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
-  border-left: var(--line-strong) solid var(--color-border-control);
-  background-color: var(--color-surface-raised);
-  font: var(--type-meta);
-  color: var(--color-text-muted);
+  border-left: var(--border-strong) solid var(--color-line-strong);
+  background-color: var(--color-paper-raised);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
 }
 
-/* The composer stays at the bottom of the column, under a hairline. */
+/* The composer stays at the bottom of the screen; answers fade out beneath it. */
 .dock {
   position: sticky;
   bottom: 0;
-  z-index: var(--z-sticky);
+  z-index: var(--z-header);
   margin-top: auto;
-  padding-block: var(--space-3) var(--space-4);
-  background-color: var(--color-surface);
+  padding-block: var(--space-5) var(--space-4);
+  background-image: linear-gradient(to bottom, transparent, var(--color-paper) var(--space-5));
 }
 
 .dockInner {
   position: relative;
-  max-width: var(--measure-answer);
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
 }
 
 .latest {
   position: absolute;
   right: 0;
-  bottom: calc(100% + var(--space-4));
-  min-height: var(--control-height);
+  bottom: calc(100% + var(--space-2));
   padding: var(--space-1) var(--space-3);
-  border: var(--line-hairline) solid var(--color-text);
-  border-radius: var(--radius-control);
-  background-color: var(--color-surface-raised);
-  font: var(--type-ui);
-}
-
-/* Mobile: the composer is fixed at the bottom of the screen. */
-@media (max-width: 699.98px) {
-  .dock {
-    position: fixed;
-    inset-inline: 0;
-    padding-inline: var(--space-4);
-  }
-
-  .conversation,
-  .empty {
-    padding-bottom: var(--space-7);
-  }
+  border: var(--border-thin) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-raised);
 }

@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -2 32 32" width="32" height="32">
-  <rect x="-6" y="-2" width="32" height="32" fill="#F3F5F2"/>
-  <rect x="0.75" y="0.75" width="18.5" height="26.5" fill="#FFFFFF" stroke="#16212B" stroke-width="1.5"/>
-  <rect x="4" y="6" width="12" height="1.25" fill="#16212B" fill-opacity="0.45"/>
-  <rect x="3.5" y="10.5" width="13" height="3" fill="#F2D95C"/>
-  <rect x="4" y="17" width="12" height="1.25" fill="#16212B" fill-opacity="0.45"/>
-  <rect x="4" y="21" width="8" height="1.25" fill="#16212B" fill-opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The citation mark [1] from the logo, in the accent colour. -->
+  <rect width="32" height="32" rx="6" fill="#b5361b" />
+  <g fill="none" stroke="#fbf8f2" stroke-width="2.5">
+    <path d="M11.5 8H8v16h3.5M20.5 8H24v16h-3.5" />
+    <path d="M14 12.5l3-2.5v13" />
+  </g>
 </svg>

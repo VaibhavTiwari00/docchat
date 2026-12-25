@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './App.module.css';
 import type { DocumentInfo, UploadedDocument } from './api/types';
-import { Brand } from './components/Brand/Brand';
-import { DeskLayout } from './components/DeskLayout/DeskLayout';
+import { AppHeader } from './components/AppHeader/AppHeader';
 import { OfflineBanner } from './components/OfflineBanner/OfflineBanner';
-import { RailDocument } from './components/Rail/RailDocument';
-import { shell } from './copy';
 import { ChatScreen } from './features/chat/ChatScreen';
 import { forgetConversation } from './features/chat/savedConversation';
 import { ProcessingScreen } from './features/upload/ProcessingScreen';
@@ -32,7 +29,7 @@ function initialStage(): Stage {
 export function App() {
   const [stage, setStage] = useState<Stage>(initialStage);
   const [navigated, setNavigated] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
 
   const go = useCallback((next: Stage) => {
     setStage(next);
@@ -50,8 +47,8 @@ export function App() {
     if (!navigated) return;
     window.scrollTo(0, 0);
     const target =
-      (isTouch() ? null : root.current?.querySelector<HTMLElement>('main [data-autofocus]')) ??
-      root.current?.querySelector<HTMLElement>('main h1');
+      (isTouch() ? null : main.current?.querySelector<HTMLElement>('[data-autofocus]')) ??
+      main.current?.querySelector<HTMLElement>('h1');
     target?.focus();
   }, [stage, navigated]);
 
@@ -81,29 +78,21 @@ export function App() {
   const documentGone = useCallback((message: string) => startOver(undefined, message), [startOver]);
 
   return (
-    <div ref={root} className={styles.app}>
+    <div className={styles.app}>
       <a className="skip-link" href="#main">
-        {shell.skipLink}
+        Skip to content
       </a>
+      <AppHeader />
       <OfflineBanner />
-      {stage.name === 'upload' && (
-        <DeskLayout rail={<Brand />}>
+      <main id="main" ref={main} className={styles.main} tabIndex={-1}>
+        {stage.name === 'upload' && (
           <UploadScreen
             onUploaded={handleUploaded}
             retryFile={stage.retryFile}
             notice={stage.notice}
           />
-        </DeskLayout>
-      )}
-      {stage.name === 'processing' && (
-        <DeskLayout
-          rail={
-            <>
-              <Brand />
-              <RailDocument name={stage.document.filename} status="reading" />
-            </>
-          }
-        >
+        )}
+        {stage.name === 'processing' && (
           <ProcessingScreen
             key={stage.document.id}
             document={stage.document}
@@ -112,15 +101,15 @@ export function App() {
             onRetry={stage.file && (() => startOver(stage.file))}
             onStartOver={() => startOver()}
           />
-        </DeskLayout>
-      )}
-      {stage.name === 'ready' && (
-        <ChatScreen
-          document={stage.document}
-          onNewDocument={() => startOver()}
-          onDocumentGone={documentGone}
-        />
-      )}
+        )}
+        {stage.name === 'ready' && (
+          <ChatScreen
+            document={stage.document}
+            onNewDocument={() => startOver()}
+            onDocumentGone={documentGone}
+          />
+        )}
+      </main>
     </div>
   );
 }

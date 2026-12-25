@@ -1,36 +1,44 @@
 /*
- * Design tokens, direction "Marked-up page" (docs/DESIGN.md). Components use only the
- * semantic names in the first block; each colour points at a --palette-* primitive from
- * the active theme file in ./themes, chosen by <html data-theme>. Swapping the theme
- * swaps the palette without touching a component. There is no dark mode.
+ * Design tokens. Every colour, font, size, space, line and timing in the app is a CSS
+ * variable defined in this file, and components use only these variables. Restyling the
+ * app means editing this file; no component has to change. Names describe a job
+ * (--color-ink-muted is "secondary text"), not a value, so a new palette keeps working.
+ *
+ * Direction "Marginalia": DocChat should feel like a document someone has annotated. Warm
+ * paper, ink-dark text, a proofreader's red for citations and actions, page numbers set in
+ * a typewriter mono, faint ruled lines and a red margin rule behind the content.
+ * Light ("paper") is the default. Dark ("reading lamp") applies when the system prefers
+ * dark, unless <html data-theme="light"> forces light.
  */
 
-@import './themes/pine.css';
-@import './themes/navy-saffron.css';
-@import './themes/slate-lime.css';
-
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
 
-  --color-surface: var(--palette-paper);
-  --color-surface-raised: var(--palette-sheet);
-  --color-text: var(--palette-ink);
-  --color-text-muted: var(--palette-ink-muted);
-  --color-border: var(--palette-rule);
-  /* Outlines of inputs and drop targets need 3:1 against their surface (WCAG 1.4.11). */
-  --color-border-control: var(--palette-ink-muted);
-  --color-action: var(--palette-action);
-  --color-action-text: var(--palette-white);
-  --color-selected: var(--palette-action-wash);
-  /* Evidence only: the selected snippet, the brand mark's line, the reading animation. */
-  --color-highlight: var(--palette-highlight);
-  --color-focus: var(--palette-ink);
-  --color-danger: var(--palette-danger);
+  /* Type: an editorial serif to display, a legibility-first sans to read, a mono for references. */
+  --font-display: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+  --font-body: 'Atkinson Hyperlegible', 'Trebuchet MS', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', monospace;
 
-  --radius-none: 0;
-  --radius-control: 2px;
-  --radius-popover: 4px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.3125rem;
+  --text-xl: 1.75rem;
+  --text-2xl: clamp(2.1rem, 1.5rem + 2.4vw, 3.25rem);
+  --text-display: clamp(2.6rem, 1.4rem + 4.6vw, 5.25rem);
 
+  --leading-display: 0.98;
+  --leading-snug: 1.25;
+  --leading-lede: 1.45;
+  --leading-body: 1.6;
+  --tracking-display: -0.025em;
+  --tracking-label: 0.12em;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --measure: 64ch;
+
+  /* Space: a 4px-based scale. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -38,43 +46,109 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
 
-  --font-ui: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
-  --type-wordmark: 700 1.375rem/1.2 var(--font-ui);
-  --type-title: 700 1.75rem/1.25 var(--font-ui);
-  --type-question: 650 1.125rem/1.4 var(--font-ui);
-  --type-answer: 400 1.0625rem/1.6 var(--font-ui);
-  --type-ui: 600 0.875rem/1.4 var(--font-ui);
-  --type-meta: 400 0.8125rem/1.45 var(--font-ui);
-  --measure-answer: 66ch;
+  /* Layout */
+  --page-max: 78rem;
+  --page-gutter: clamp(1.25rem, 5vw, 4rem);
+  --margin-column: 18rem;
+  --column-narrow: 40rem;
+  --margin-rule-offset: clamp(0.5rem, 2.5vw, 2rem);
+  /* Chat: the "Q"/"A" marks' column, and the width answers are set in for easy reading. */
+  --chat-marker: 2.5rem;
+  --chat-measure: 44rem;
 
-  --line-hairline: 1px;
-  --line-strong: 2px;
+  /* Lines and corners: paper is cut, not rounded. */
+  --border-thin: 1px;
+  --border-strong: 2px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --rule-gap: 1.75rem;
 
-  --control-height: 2.5rem;
-  --touch-target: 2.75rem;
-  --rail-width: 15rem;
-  --sources-width: 21.25rem;
-  --citation-size: 1.5rem;
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 220ms;
+  --duration-slow: 640ms;
+  --duration-loop: 1400ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --stagger: 80ms;
 
-  /* The only shadow, for popovers. Everything else is separated by hairlines. */
-  --shadow-popover: 0 0.5rem 1.5rem -0.75rem color-mix(in srgb, var(--palette-ink) 40%, transparent);
+  /* Layers */
+  --z-header: 10;
+  --z-popover: 20;
+  --z-toast: 30;
 
-  --duration-pulse: 200ms;
-  --duration-disclosure: 150ms;
-  --duration-reading: 1600ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Colour, light ("paper"). Text colours meet WCAG AA (4.5:1 or more) on --color-paper. */
+  --color-paper: #f6f1e7;
+  --color-paper-raised: #fbf8f2;
+  --color-paper-sunken: #ece4d6;
+  --color-ink: #1d1a16;
+  --color-ink-muted: #5e564b;
+  --color-line: #d6cbb9;
+  /* Lines that outline a control: 3:1 or more against paper, as WCAG asks for UI parts. */
+  --color-line-strong: #93846c;
+  --color-rule: rgb(29 26 22 / 0.055);
+  --color-margin-rule: rgb(181 54 27 / 0.3);
+  --color-accent: #b5361b;
+  --color-accent-strong: #8f2a14;
+  --color-on-accent: #fbf8f2;
+  --color-highlight: rgb(240 196 64 / 0.4);
+  --color-focus: #1d1a16;
+  --color-danger: #9b1c1c;
+  --color-danger-surface: #f6dfd7;
+  --color-success: #2f6b3a;
+  --color-success-surface: #e3eedb;
+  --color-warning: #7a4f00;
+  --color-warning-surface: #f5e6bf;
+  --shadow-raised: 0 1px 0 rgb(29 26 22 / 0.06), 0 12px 32px -18px rgb(29 26 22 / 0.45);
+}
 
-  --z-sticky: 10;
-  --z-overlay: 30;
-  --z-popover: 40;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    /* Colour, dark ("reading lamp"). Same AA rule on --color-paper. */
+    --color-paper: #15120e;
+    --color-paper-raised: #1e1a15;
+    --color-paper-sunken: #0f0d0a;
+    --color-ink: #efe7d8;
+    --color-ink-muted: #b9ad99;
+    --color-line: #3a332a;
+    --color-line-strong: #7d7160;
+    --color-rule: rgb(239 231 216 / 0.045);
+    --color-margin-rule: rgb(255 122 89 / 0.28);
+    --color-accent: #ff7a59;
+    --color-accent-strong: #ff9d80;
+    --color-on-accent: #15120e;
+    --color-highlight: rgb(240 196 64 / 0.24);
+    --color-focus: #efe7d8;
+    --color-danger: #ff8f80;
+    --color-danger-surface: #3a1a16;
+    --color-success: #8fd19e;
+    --color-success-surface: #17301d;
+    --color-warning: #f2c46d;
+    --color-warning-surface: #33270f;
+    --shadow-raised: 0 1px 0 rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* Small screens: a narrower margin for the "Q"/"A" marks leaves more room for the text. */
+@media (max-width: 40rem) {
+  :root {
+    --chat-marker: 1.75rem;
+  }
 }
 
 /* People who ask for less motion get none: every duration becomes instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-pulse: 0ms;
-    --duration-disclosure: 0ms;
-    --duration-reading: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-loop: 0ms;
+    --stagger: 0ms;
   }
 }

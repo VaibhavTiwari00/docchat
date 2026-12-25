@@ -1,17 +1,20 @@
-/* The question box: a bordered sheet, with the count, the hint and the action under the text. */
+/* Positioned, so the answer-mode panel can open just above the box. */
 .box {
-  border: var(--line-hairline) solid var(--color-border-control);
-  border-radius: var(--radius-control);
-  background-color: var(--color-surface-raised);
+  position: relative;
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .box:focus-within {
-  border-color: var(--color-text);
+  border-color: var(--color-ink);
 }
 
 /* The whole box shows the keyboard focus ring, not the bare text area inside it. */
 .box:has(.input:focus-visible) {
-  outline: var(--line-strong) solid var(--color-focus);
+  outline: var(--border-strong) solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -23,8 +26,7 @@
   padding: var(--space-3) var(--space-4) 0;
   border: 0;
   background: none;
-  font: var(--type-answer);
-  color: var(--color-text);
+  line-height: var(--leading-body);
   resize: none;
   field-sizing: content;
 }
@@ -34,11 +36,11 @@
 }
 
 .input::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
 }
 
 .input:read-only {
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
 }
 
 .bar {
@@ -49,26 +51,6 @@
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
 }
 
-.status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  min-width: 0;
-  font: var(--type-meta);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
-}
-
-/* Why the question cannot be sent yet. */
-.hint {
-  color: var(--color-text);
-}
-
-/* The last hundred characters before the limit. */
-.near {
-  color: var(--color-danger);
-}
-
 .controls {
   display: flex;
   flex-shrink: 0;
@@ -76,10 +58,22 @@
   gap: var(--space-2);
 }
 
+.count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.near,
+.hint {
+  color: var(--color-warning);
+}
+
 .help {
   margin-top: var(--space-2);
-  font: var(--type-meta);
-  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
 }
 
 /* Touch screens have no Enter or Esc keys to mention. */

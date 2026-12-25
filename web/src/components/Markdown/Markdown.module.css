@@ -1,71 +1,47 @@
-/* The answer reads as text on the page: no container, set at a comfortable measure. */
 .markdown {
-  max-width: var(--measure-answer);
-  font: var(--type-answer);
-  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
 .markdown > * + * {
-  margin-top: var(--space-4);
-}
-
-/* A bold line the model used as a heading opens a new section. */
-.markdown > .heading:not(:first-child) {
-  margin-top: var(--space-5);
+  margin-top: var(--space-3);
 }
 
 .markdown ul,
 .markdown ol {
-  padding-left: var(--space-5);
+  padding-left: 1.25em;
 }
 
 .markdown li + li {
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .markdown li::marker {
-  color: var(--color-text-muted);
+  color: var(--color-accent);
 }
 
 .markdown strong {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
-.markdown a {
-  color: var(--color-action);
-  text-decoration: underline;
-  text-decoration-thickness: var(--line-hairline);
-  text-underline-offset: 0.2em;
-}
-
-/* Code stays in the one family, set apart by a sheet and a hairline, square-cornered. */
 .markdown code {
-  padding: 0 var(--space-1);
-  border: var(--line-hairline) solid var(--color-border);
-  border-radius: var(--radius-none);
-  background-color: var(--color-surface-raised);
-  font-family: var(--font-ui);
-  font-size: 0.94em;
+  padding: 0.05em 0.3em;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-sunken);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
 }
 
 .markdown pre {
   overflow-x: auto;
   padding: var(--space-3) var(--space-4);
-  border: var(--line-hairline) solid var(--color-border);
-  border-radius: var(--radius-none);
-  background-color: var(--color-surface-raised);
+  background-color: var(--color-paper-sunken);
 }
 
 .markdown pre code {
   padding: 0;
-  border: 0;
   background: none;
-  font-size: inherit;
 }
 
-.markdown blockquote {
-  padding-left: var(--space-4);
-  border-left: var(--line-strong) solid var(--color-border);
-  color: var(--color-text-muted);
+.heading {
+  font-size: var(--text-md);
 }

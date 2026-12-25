@@ -1,4 +1,4 @@
-/* Element defaults and a few utilities, built only from the semantic tokens in theme.css. */
+/* Element defaults and a few utilities, built only from the tokens in theme.css. */
 
 *,
 *::before,
@@ -17,16 +17,28 @@ html {
 
 body {
   min-height: 100dvh;
-  font: var(--type-answer);
-  color: var(--color-text);
-  background-color: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  /* Faint ruled lines, like writing paper. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--rule-gap) - 1px),
+    var(--color-rule) calc(var(--rule-gap) - 1px),
+    var(--color-rule) var(--rule-gap)
+  );
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-ui);
+  font-family: var(--font-display);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-snug);
   text-wrap: balance;
 }
 
@@ -35,11 +47,14 @@ li {
   text-wrap: pretty;
 }
 
-/* Links are always underlined: colour alone does not set them apart from body text. */
 a {
-  color: var(--color-action);
-  text-decoration-thickness: var(--line-hairline);
+  color: var(--color-accent);
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-accent-strong);
 }
 
 img,
@@ -64,10 +79,9 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* One focus style everywhere: a 2px ink outline, 2px off the element. */
 :focus-visible {
-  outline: var(--line-strong) solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--border-strong) solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 /* Headings the app focuses after a screen change are not controls: no focus ring. */
@@ -75,15 +89,9 @@ button:disabled {
   outline: none;
 }
 
-/* Selected text uses the selection wash; yellow is reserved for evidence. */
 ::selection {
-  background-color: var(--color-selected);
-  color: var(--color-text);
-}
-
-/* Page numbers and timings line up in columns. */
-.tabular {
-  font-variant-numeric: tabular-nums;
+  background-color: var(--color-highlight);
+  color: var(--color-ink);
 }
 
 /* Hidden on screen, still read by screen readers. */
@@ -99,17 +107,17 @@ button:disabled {
   border: 0;
 }
 
-/* The first Tab stop: lets keyboard users jump past the rail to the main content. */
+/* The first Tab stop: lets keyboard users jump past the header to the main content. */
 .skip-link {
   position: absolute;
-  z-index: var(--z-popover);
+  z-index: var(--z-toast);
   top: var(--space-2);
   left: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-control);
-  background-color: var(--color-text);
-  color: var(--color-action-text);
-  font: var(--type-ui);
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   text-decoration: none;
   transform: translateY(-200%);
 }
@@ -118,14 +126,28 @@ button:disabled {
   transform: none;
 }
 
-/* People who ask for less motion get none, whatever a component sets. */
+/*
+ * Page-load reveal: elements with .reveal rise into place one after another. Set --i on
+ * each element to choose its turn. With reduced motion the tokens make it instant.
+ */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.9rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reveal {
+  animation: reveal var(--duration-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0ms !important;
-    scroll-behavior: auto !important;
+  .reveal {
+    animation: none;
   }
 }

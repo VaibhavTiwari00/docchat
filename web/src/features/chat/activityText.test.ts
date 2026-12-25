@@ -20,27 +20,29 @@ const streamingTurn = (changes: Partial<Turn>): Turn => {
 describe('tool labels', () => {
   it('names each API tool with its input, while running and once finished', () => {
     const search = { name: 'search_document', input: { query: 'refund period' } };
-    expect(toolLabel(search, false)).toBe('Searching for “refund period”');
+    expect(toolLabel(search, false)).toBe('Searching for “refund period”…');
     expect(toolLabel(search, true)).toBe('Searched for “refund period”');
     const page = { name: 'get_page', input: { page: 7 } };
-    expect(toolLabel(page, false)).toBe('Reading page 7');
+    expect(toolLabel(page, false)).toBe('Reading page 7…');
     expect(toolLabel(page, true)).toBe('Read page 7');
     const sum = { name: 'calculate', input: { expression: '1200 + 350' } };
-    expect(toolLabel(sum, false)).toBe('Calculating');
+    expect(toolLabel(sum, false)).toBe('Calculating…');
     expect(toolLabel(sum, true)).toBe('Calculated 1200 + 350');
   });
 
   it('falls back to plain words when the input is missing or unusable', () => {
-    expect(toolLabel({ name: 'search_document' }, false)).toBe('Searching the document');
-    expect(toolLabel({ name: 'get_page', input: { page: 'seven' } }, false)).toBe('Reading a page');
+    expect(toolLabel({ name: 'search_document' }, false)).toBe('Searching the document…');
+    expect(toolLabel({ name: 'get_page', input: { page: 'seven' } }, false)).toBe(
+      'Reading a page…',
+    );
     expect(toolLabel({ name: 'get_page', input: { page: -2 } }, true)).toBe('Read a page');
     expect(toolLabel({ name: 'calculate', input: { expression: 42 } }, true)).toBe('Calculated');
   });
 
   it('gives a tool it does not know a plain line', () => {
-    expect(toolLabel({ name: 'translate' }, false)).toBe('Using translate');
+    expect(toolLabel({ name: 'translate' }, false)).toBe('Using translate…');
     expect(toolLabel({ name: 'translate' }, true)).toBe('Used translate');
-    expect(toolLabel({ name: '' }, false)).toBe('Using a tool');
+    expect(toolLabel({ name: '' }, false)).toBe('Using a tool…');
   });
 
   it('shortens long inputs to one line with an ellipsis', () => {
@@ -97,16 +99,16 @@ describe('answer details', () => {
 
 describe('progress announcement', () => {
   it('says the running step, keeps it between steps and notes when writing starts', () => {
-    expect(progressAnnouncement(streamingTurn({}))).toBe('Answering');
+    expect(progressAnnouncement(streamingTurn({}))).toBe('Answering…');
     const reading = streamingTurn({
       tools: [
         { name: 'search_document', status: 'finished' },
         { name: 'get_page', status: 'running', input: { page: 7 } },
       ],
     });
-    expect(progressAnnouncement(reading)).toBe('Reading page 7');
+    expect(progressAnnouncement(reading)).toBe('Reading page 7…');
     const between = streamingTurn({ tools: [{ name: 'get_page', status: 'finished' }] });
-    expect(progressAnnouncement(between)).toBe('Reading a page');
-    expect(progressAnnouncement({ ...between, answer: 'The fee' })).toBe('Writing the answer');
+    expect(progressAnnouncement(between)).toBe('Reading a page…');
+    expect(progressAnnouncement({ ...between, answer: 'The fee' })).toBe('Writing the answer…');
   });
 });

@@ -1,46 +1,126 @@
-/* One left-aligned column: heading, helper, then the drop box with the demo note beside it. */
 .screen {
-  padding: var(--space-6) var(--space-4) var(--space-7);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+  padding-block: var(--space-7) var(--space-9);
 }
 
-@media (min-width: 700px) {
+@media (min-width: 60rem) {
   .screen {
-    padding: var(--space-7) var(--space-6);
+    grid-template-columns: minmax(0, 1fr) var(--margin-column);
+    gap: var(--space-8);
+    align-items: start;
+    padding-block-start: var(--space-8);
   }
+}
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-accent);
 }
 
 .title {
-  font: var(--type-title);
-  color: var(--color-text);
+  max-width: 13ch;
+  margin-top: var(--space-4);
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
 }
 
-.helper {
-  margin-top: var(--space-2);
-  font: var(--type-answer);
-  color: var(--color-text-muted);
+/* A highlighter stroke behind the key word, as a reader would mark it. */
+.title em {
+  padding-inline: 0.05em;
+  background-image: linear-gradient(
+    to top,
+    transparent 0.2em,
+    var(--color-highlight) 0.2em 0.58em,
+    transparent 0.58em
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
-.layout {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-5);
+.lede {
+  max-width: 34em;
   margin-top: var(--space-5);
-}
-
-@media (min-width: 700px) {
-  .layout {
-    grid-template-columns: minmax(0, 28rem) minmax(0, 18rem);
-    align-items: start;
-    gap: var(--space-6);
-  }
-}
-
-.notes {
-  display: grid;
-  gap: var(--space-4);
+  font-size: var(--text-lg);
+  line-height: var(--leading-lede);
+  color: var(--color-ink-muted);
 }
 
 .note {
-  font: var(--type-meta);
-  color: var(--color-text-muted);
+  max-width: var(--column-narrow);
+  margin-top: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-strong) solid var(--color-warning);
+  background-color: var(--color-warning-surface);
+  font-size: var(--text-sm);
+}
+
+/* "How it works" sits in the margin, like notes beside the text. */
+.notes {
+  padding-top: var(--space-5);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+@media (min-width: 60rem) {
+  .notes {
+    margin-top: var(--space-3);
+    padding-top: 0;
+    padding-left: var(--space-6);
+    border-top: 0;
+    border-left: var(--border-thin) solid var(--color-line);
+  }
+}
+
+.notesTitle {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+
+.stepNumber {
+  padding-top: 0.3em;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-accent);
+}
+
+.stepTitle {
+  font-size: var(--text-lg);
+}
+
+.stepText {
+  grid-column: 2;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.cite {
+  padding-inline: 0.2em;
+  border: var(--border-thin) solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  color: var(--color-accent);
 }

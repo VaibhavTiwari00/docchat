@@ -1,7 +1,7 @@
-/* A plain notice across the top of the page: text and a hairline, no fill. */
 .banner {
-  padding: var(--space-2) var(--space-4);
-  border-bottom: var(--line-hairline) solid var(--color-border);
-  font: var(--type-ui);
-  color: var(--color-text);
+  padding: var(--space-2) var(--page-gutter);
+  border-bottom: var(--border-thin) solid var(--color-warning);
+  background-color: var(--color-warning-surface);
+  font-size: var(--text-sm);
+  text-align: center;
 }

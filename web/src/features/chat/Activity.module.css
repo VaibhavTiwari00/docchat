@@ -1,136 +1,144 @@
-/* Tool steps on a thin vertical rule: what happened, then its time in tabular numerals. */
+/* The agent's tool calls, set like a proofreader's log: a mark, the step, its time. */
 .steps {
   display: grid;
-  gap: var(--space-2);
-  padding: 0 0 0 var(--space-4);
-  border-left: var(--line-hairline) solid var(--color-border);
+  gap: var(--space-1);
+  padding: 0;
   list-style: none;
-  font: var(--type-meta);
-  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
-/* While the answer streams, the live list sits under its text. */
+/* While the answer streams, the log sits under its text. */
 .live:not(:first-child) {
   margin-top: var(--space-4);
 }
 
 .step {
-  position: relative;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+.mark {
+  font-family: var(--font-mono);
+  color: var(--color-success);
 }
 
 .label {
   overflow-wrap: anywhere;
 }
 
-.time {
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
+/* The time follows its step closely, so the eye does not travel across the column. */
+.time,
+.tag {
+  margin-left: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
   white-space: nowrap;
 }
 
-/* The step in progress: a strong mark on the rule beside it. No animation. */
-.running::before {
+/* The step in progress: an accent dot that breathes. */
+.running .mark {
+  color: var(--color-accent);
+  animation: breathe var(--duration-loop) ease-in-out infinite alternate;
+}
+
+.running .mark::before {
   content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(-1 * var(--space-4) - var(--line-hairline));
-  width: var(--line-strong);
-  background-color: var(--color-action);
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background-color: currentColor;
 }
 
+.failed .mark,
 .failed .label {
-  color: var(--color-text-muted);
+  color: var(--color-ink-muted);
 }
 
-/* "How this was answered": a text button under the answer, closed by default. */
-.disclosure {
+.tag {
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running .mark {
+    animation: none;
+  }
+}
+
+/* "How I got this": a quiet toggle under the answer, like a note in the margin. */
+.details {
   margin-top: var(--space-4);
 }
 
-.toggle {
+.summary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-height);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  font: var(--type-ui);
-  color: var(--color-action);
-  transition: color var(--duration-disclosure) var(--ease-standard);
+  padding-block: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
-.toggle:hover,
-.toggle:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: var(--line-hairline);
-  text-underline-offset: 0.2em;
+.summary::-webkit-details-marker {
+  display: none;
 }
 
-@media (pointer: coarse) {
-  .toggle {
-    min-height: var(--touch-target);
-  }
-}
-
-/* A small drawn chevron: points right while closed, down once open. */
+/* A drawn chevron: points right while closed, down once open. */
 .caret {
   width: 0.4rem;
   height: 0.4rem;
-  border-right: var(--line-strong) solid currentColor;
-  border-bottom: var(--line-strong) solid currentColor;
+  border-right: var(--border-strong) solid currentColor;
+  border-bottom: var(--border-strong) solid currentColor;
   transform: rotate(-45deg);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
-.toggle[aria-expanded='true'] .caret {
+.details[open] > .summary .caret {
   transform: rotate(45deg);
 }
 
-/*
- * The panel folds open and shut: its one grid row grows from 0fr to 1fr. The hidden
- * attribute sets display: none, which allow-discrete holds back until the fold has
- * finished; @starting-style gives the opening its 0fr start. Reduced motion makes the
- * duration 0ms, so it simply appears.
- */
-.panel {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition-property: grid-template-rows, display;
-  transition-duration: var(--duration-disclosure);
-  transition-timing-function: var(--ease-standard);
-  transition-behavior: allow-discrete;
-}
-
-.panel[hidden] {
-  display: none;
-  grid-template-rows: 0fr;
-}
-
-@starting-style {
-  .panel {
-    grid-template-rows: 0fr;
-  }
-}
-
-.fold {
-  min-height: 0;
-  overflow: hidden;
+.summary:hover {
+  color: var(--color-ink);
 }
 
 .body {
-  padding-block: var(--space-2) var(--space-1);
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0 var(--space-2) var(--space-4);
+  border-left: var(--border-thin) solid var(--color-line-strong);
 }
 
-/* Time and tokens: quiet meta, a label and its value, set apart by space alone. */
+.plain {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-  margin-top: var(--space-3);
-  font: var(--type-meta);
+  gap: var(--space-2) var(--space-5);
   font-variant-numeric: tabular-nums;
+}
+
+.steps + .facts,
+.plain + .facts {
+  margin-top: var(--space-3);
 }
 
 .fact {
@@ -140,9 +148,13 @@
 }
 
 .term {
-  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
 }
 
 .value {
-  color: var(--color-text);
+  font-size: var(--text-sm);
 }

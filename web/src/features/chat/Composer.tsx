@@ -1,26 +1,36 @@
 import { useId, useState, type KeyboardEvent, type RefObject } from 'react';
+import type { AskMode } from '../../api/types';
 import { Button } from '../../components/Button/Button';
-import { composer as copy } from '../../copy';
 import { cx } from '../../lib/cx';
 import styles from './Composer.module.css';
+import { ModeMenu } from './ModeMenu';
 
 /** The API accepts questions of 3 to 1,000 characters. */
 export const MIN_QUESTION = 3;
 export const MAX_QUESTION = 1000;
-/** The character count appears from here on, as the limit gets close. */
-const COUNT_FROM = 800;
 
 interface Props {
   streaming: boolean;
   offline: boolean;
   /** Not ready for a question yet, e.g. while an earlier chat is being restored. */
   waiting?: boolean;
+  mode: AskMode;
+  onModeChange: (mode: AskMode) => void;
   onAsk: (question: string) => void;
   onStop: () => void;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Composer({ streaming, offline, waiting = false, onAsk, onStop, inputRef }: Props) {
+export function Composer({
+  streaming,
+  offline,
+  waiting = false,
+  mode,
+  onModeChange,
+  onAsk,
+  onStop,
+  inputRef,
+}: Props) {
   const id = useId();
   const [value, setValue] = useState('');
   const question = value.trim();
@@ -70,43 +80,34 @@ export function Composer({ streaming, offline, waiting = false, onAsk, onStop, i
           maxLength={MAX_QUESTION}
           enterKeyHint="send"
           readOnly={streaming || waiting}
-          placeholder={copy.placeholder}
-          aria-describedby={hint ? `${id}-count ${id}-hint` : `${id}-count`}
+          placeholder="Ask about this document…"
+          aria-describedby={`${id}-count`}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
         />
         <div className={styles.bar}>
-          <div className={styles.status}>
-            {/* The count shows from 800 characters; below that only screen readers get it. */}
-            <p
-              id={`${id}-count`}
-              className={cx(
-                value.length < COUNT_FROM && 'visually-hidden',
-                value.length > MAX_QUESTION - 100 && styles.near,
-              )}
-            >
-              {value.length} / {MAX_QUESTION}
-              <span className="visually-hidden"> characters</span>
-            </p>
-            {hint && (
-              <p id={`${id}-hint`} className={styles.hint}>
-                {hint}
-              </p>
-            )}
-          </div>
+          <p
+            id={`${id}-count`}
+            className={cx(styles.count, value.length > MAX_QUESTION - 100 && styles.near)}
+          >
+            {value.length} / {MAX_QUESTION}
+            <span className="visually-hidden"> characters</span>
+            {hint && <span className={styles.hint}> · {hint}</span>}
+          </p>
           <div className={styles.controls}>
+            <ModeMenu mode={mode} onChange={onModeChange} />
             {streaming ? (
-              <Button onClick={onStop}>{copy.stop}</Button>
+              <Button onClick={onStop}>Stop</Button>
             ) : (
               <Button type="submit" variant="primary" disabled={!canSend}>
-                {copy.ask}
+                Ask
               </Button>
             )}
           </div>
         </div>
       </div>
       <p className={styles.help} aria-hidden="true">
-        Enter to send, Shift+Enter for a new line, Esc to stop
+        Enter to send · Shift+Enter for a new line · Esc to stop
       </p>
     </form>
   );
