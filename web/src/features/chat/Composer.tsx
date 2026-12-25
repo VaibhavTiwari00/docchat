@@ -1,9 +1,7 @@
 import { useId, useState, type KeyboardEvent, type RefObject } from 'react';
-import type { AskMode } from '../../api/types';
 import { Button } from '../../components/Button/Button';
 import { cx } from '../../lib/cx';
 import styles from './Composer.module.css';
-import { ModeMenu } from './ModeMenu';
 
 /** The API accepts questions of 3 to 1,000 characters. */
 export const MIN_QUESTION = 3;
@@ -14,23 +12,12 @@ interface Props {
   offline: boolean;
   /** Not ready for a question yet, e.g. while an earlier chat is being restored. */
   waiting?: boolean;
-  mode: AskMode;
-  onModeChange: (mode: AskMode) => void;
   onAsk: (question: string) => void;
   onStop: () => void;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Composer({
-  streaming,
-  offline,
-  waiting = false,
-  mode,
-  onModeChange,
-  onAsk,
-  onStop,
-  inputRef,
-}: Props) {
+export function Composer({ streaming, offline, waiting = false, onAsk, onStop, inputRef }: Props) {
   const id = useId();
   const [value, setValue] = useState('');
   const question = value.trim();
@@ -95,7 +82,6 @@ export function Composer({
             {hint && <span className={styles.hint}> · {hint}</span>}
           </p>
           <div className={styles.controls}>
-            <ModeMenu mode={mode} onChange={onModeChange} />
             {streaming ? (
               <Button onClick={onStop}>Stop</Button>
             ) : (

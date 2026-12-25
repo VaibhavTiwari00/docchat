@@ -1,0 +1,181 @@
+/* Desktop: a sticky column beside the thread, scrolling on its own when it is taller. */
+.panel {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  border-left: var(--line-hairline) solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.toggle {
+  display: none;
+}
+
+.sheet {
+  padding: var(--space-5) var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  font: var(--type-ui);
+  color: var(--color-text);
+}
+
+.close {
+  display: none;
+}
+
+.question,
+.empty {
+  margin-top: var(--space-2);
+  font: var(--type-meta);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-hairline) solid var(--color-border);
+  border-radius: var(--radius-none);
+  background-color: var(--color-surface-raised);
+  cursor: pointer;
+}
+
+.card:focus-visible,
+.card:focus {
+  outline: var(--line-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.selected {
+  border-color: var(--color-action);
+  background-color: var(--color-selected);
+}
+
+.page {
+  font: var(--type-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.snippet {
+  margin-top: var(--space-2);
+  font: var(--type-meta);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  background-color: var(--color-highlight);
+  color: var(--color-text);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.meta {
+  margin-top: var(--space-2);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* The card a citation just selected pulses once; the token makes it instant on request. */
+.pulse {
+  animation: pulse var(--duration-pulse) var(--ease-standard);
+}
+
+@keyframes pulse {
+  from {
+    outline-color: var(--color-action);
+    outline-offset: 6px;
+  }
+}
+
+/* Tablet and mobile: a toggle, and the sources as a drawer (tablet) or a sheet (mobile). */
+@media (max-width: 1099.98px) {
+  .panel {
+    position: static;
+    height: auto;
+    overflow: visible;
+    border-left: 0;
+    background: none;
+  }
+
+  .toggle {
+    position: fixed;
+    top: var(--space-2);
+    right: var(--space-4);
+    z-index: var(--z-overlay);
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border: var(--line-hairline) solid var(--color-text);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface-raised);
+    font: var(--type-ui);
+  }
+
+  .sheet {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-overlay);
+    display: none;
+    width: min(var(--sources-width), 100%);
+    overflow-y: auto;
+    border-left: var(--line-hairline) solid var(--color-border);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .open .sheet {
+    display: block;
+  }
+
+  .close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-height);
+    min-height: var(--control-height);
+    border: var(--line-hairline) solid var(--color-border-control);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface-raised);
+    font: var(--type-question);
+  }
+}
+
+@media (max-width: 699.98px) {
+  .sheet {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 75dvh;
+    border-top: var(--line-hairline) solid var(--color-border);
+    border-left: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .toggle,
+  .close {
+    min-height: var(--touch-target);
+    min-width: var(--touch-target);
+  }
+}

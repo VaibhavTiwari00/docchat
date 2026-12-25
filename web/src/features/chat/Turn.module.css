@@ -1,153 +1,78 @@
-/* A transcript: "Q" and "A" marks sit in a narrow margin left of the text. */
+/* One question and its answer: no bubbles, no marks, a hairline between turns. */
 .turn {
-  display: grid;
-  grid-template-columns: var(--chat-marker) minmax(0, var(--chat-measure));
-  grid-template-areas:
-    'qmark question'
-    'amark answer'
-    '. sources';
+  max-width: var(--measure-answer);
   padding-block: var(--space-6);
-  border-bottom: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--line-hairline) solid var(--color-border);
 }
 
-/*
- * Wide screens: the sources move into the margin beside the answer, like annotations.
- * The margin takes the rest of the row, so it ends where the document bar ends and
- * three page chips fit on one line.
- */
-@media (min-width: 72rem) {
-  .turn {
-    grid-template-columns:
-      var(--chat-marker) minmax(0, var(--chat-measure))
-      minmax(var(--margin-column), 1fr);
-    grid-template-areas:
-      'qmark question .'
-      'amark answer sources';
-  }
-
-  .sources {
-    margin-left: var(--space-6);
-  }
-}
-
-.qmark,
-.amark {
-  padding-top: 0.3em;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.qmark {
-  grid-area: qmark;
-  color: var(--color-ink-muted);
-}
-
-.amark {
-  grid-area: amark;
-  margin-top: var(--space-4);
-  color: var(--color-accent);
-}
-
+/* The question: a heading-weight line with a 2px ink rule at its left. */
 .ask {
-  grid-area: question;
   min-width: 0;
+  padding-left: var(--space-3);
+  border-left: var(--line-strong) solid var(--color-text);
 }
 
 .question {
-  font-size: var(--text-lg);
-  line-height: var(--leading-snug);
+  font: var(--type-question);
+  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
-/* A follow-up's stand-alone question, noted under it like an editor's gloss. */
+/* A follow-up's stand-alone question, muted under it. */
 .searched {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  color: var(--color-ink-muted);
+  margin-top: var(--space-1);
+  font: var(--type-meta);
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 
-.searchedLabel {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
+/* The answer has no container. */
 .answer {
-  grid-area: answer;
   margin-top: var(--space-4);
+  font: var(--type-answer);
+  color: var(--color-text);
 }
 
-.sources {
-  grid-area: sources;
-  margin-top: var(--space-4);
-}
-
+/* One status line while the answer is on its way: no caret, no dots animation. */
 .pending {
-  color: var(--color-ink-muted);
-  animation: breathe var(--duration-loop) ease-in-out infinite alternate;
+  font: var(--type-meta);
+  color: var(--color-text-muted);
 }
 
-@keyframes breathe {
-  to {
-    opacity: 0.45;
-  }
+/* A citation: a small boxed numeral, pine on pine-wash, with a 24px hit area. */
+.cite,
+.number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--citation-size);
+  min-height: var(--citation-size);
+  padding: 0 var(--space-1);
+  border: var(--line-hairline) solid transparent;
+  border-radius: var(--radius-control);
+  background-color: var(--color-selected);
+  font: var(--type-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-action);
 }
 
-/* The typing caret at the end of a streaming answer. */
-.caret {
-  display: inline-block;
-  width: 0.5em;
-  height: 1.1em;
-  margin-left: 0.1em;
-  vertical-align: -0.2em;
-  background-color: var(--color-accent);
-  animation: blink var(--duration-loop) steps(2, jump-none) infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pending,
-  .caret {
-    animation: none;
-  }
-}
-
-/* A citation like [1]: opens its source. Tight on the right, so "[1]." keeps its full stop. */
 .cite {
-  margin-inline: 0.08em 0;
-  padding: 0 0.04em 0 0.08em;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-  color: var(--color-accent);
-  vertical-align: 0.15em;
+  margin-inline: var(--space-1) 0;
+  vertical-align: baseline;
 }
 
-.cite:hover {
-  background-color: var(--color-highlight);
+.cite:hover,
+.number:hover,
+.cite[data-selected],
+.number[data-selected] {
+  border-color: var(--color-action);
 }
 
 .note {
   margin-top: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-/* The first thing in the answer column sits level with the "A" mark. */
-.answer > .note:first-child,
-.answer > .unanswered:first-child > .note {
-  margin-top: 0.3em;
+  font: var(--type-meta);
+  color: var(--color-text-muted);
 }
 
 .unanswered {
@@ -165,12 +90,54 @@
   gap: var(--space-3);
   margin-top: var(--space-4);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-danger);
-  background-color: var(--color-danger-surface);
-  font-size: var(--text-sm);
+  border-left: var(--line-strong) solid var(--color-danger);
+  background-color: var(--color-surface-raised);
+  font: var(--type-ui);
+  color: var(--color-text);
 }
 
 .warning {
-  border-left-color: var(--color-warning);
-  background-color: var(--color-warning-surface);
+  border-left-color: var(--color-text-muted);
+}
+
+/* Under each answer: its source numerals, "How this was answered" and, below 1100px, the
+   way to open the sources drawer or sheet. */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.showSources {
+  display: none;
+}
+
+@media (max-width: 1099.98px) {
+  .showSources {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border: var(--line-hairline) solid var(--color-text);
+    border-radius: var(--radius-control);
+    background-color: var(--color-surface-raised);
+    font: var(--type-ui);
+    color: var(--color-text);
+  }
+}
+
+@media (pointer: coarse) {
+  .showSources {
+    min-height: var(--touch-target);
+  }
 }

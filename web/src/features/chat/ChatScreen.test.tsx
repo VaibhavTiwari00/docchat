@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiContext } from '../../api/apiContext';
@@ -13,6 +13,7 @@ const DROPPED = 'The connection dropped before the answer finished.';
 const RATE_LIMITED = 'Too many requests. Try again in a moment.';
 const CHAT_GONE = 'Your earlier chat is no longer available.';
 const SAVED_KEY = 'docchat.conversation';
+const READY = 'Ready. Ask a question about handbook.txt.';
 
 interface Options {
   tokenDelayMs?: number;
@@ -81,12 +82,44 @@ describe('ChatScreen', () => {
     expect(screen.getByText(/^Answer: Hotel stays are reimbursed/)).toBeInTheDocument();
 
     await user.click(within(turn).getByRole('button', { name: 'Source 1, page 7' }));
-    const chip = within(turn).getByRole('button', { name: '[1] Page 7' });
-    expect(chip).toHaveAttribute('aria-expanded', 'true');
-    await waitFor(() => expect(chip).toHaveFocus());
-    expect(screen.getByRole('region', { name: '[1] Page 7' })).toHaveTextContent(
-      'itemised receipt',
+    const card = screen.getByRole('listitem', { name: 'Source 1, page 7' });
+    expect(card).toHaveAttribute('aria-current', 'true');
+    await waitFor(() => expect(card).toHaveFocus());
+    expect(card).toHaveTextContent('itemised receipt');
+    expect(card.querySelector('mark')).toHaveTextContent(/^Hotel stays are reimbursed/);
+  });
+
+  it('previews a source when its citation is focused, without moving focus', async () => {
+    const { user, input } = await setup();
+    await user.type(input, `${HOTEL}{Enter}`);
+    await answered();
+    const turn = screen.getByRole('article');
+    const cite = within(turn).getByRole('button', { name: 'Source 1, page 7' });
+    const card = screen.getByRole('listitem', { name: 'Source 1, page 7' });
+    expect(card).not.toHaveAttribute('aria-current');
+
+    act(() => cite.focus());
+    expect(card).toHaveAttribute('aria-current', 'true');
+    expect(cite).toHaveFocus();
+  });
+
+  it('resets the panel to the latest answer when a new question is asked', async () => {
+    const { user, input } = await setup();
+    await user.type(input, `${HOTEL}{Enter}`);
+    await answered();
+    const [first] = screen.getAllByRole('article');
+    if (!first) throw new Error('expected a turn');
+    await user.click(within(first).getByRole('button', { name: 'Source 1, page 7' }));
+    const panel = screen.getByRole('region', { name: 'Sources' });
+    await waitFor(() =>
+      expect(within(panel).getByRole('listitem', { name: 'Source 1, page 7' })).toHaveFocus(),
     );
+
+    await user.type(input, 'How many leave days?{Enter}');
+    await answered();
+    expect(within(panel).getByText(/^For: How many leave days\?/)).toBeInTheDocument();
+    expect(within(panel).getByRole('listitem', { name: 'Source 2, page 8' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('listitem', { current: true })).not.toBeInTheDocument();
   });
 
   it('makes a new line with Shift+Enter and counts characters', async () => {
@@ -160,7 +193,7 @@ describe('ChatScreen', () => {
         .getByText(/Searched for:/)
         .closest('p'),
     ).toHaveTextContent(
-      /^↳ Searched for: And in other cities\? \(follow-up to: “How much is a hotel night\?”\)$/,
+      /^Searched for: And in other cities\? \(follow-up to: “How much is a hotel night\?”\)$/,
     );
   });
 
@@ -226,7 +259,7 @@ describe('ChatScreen after a refresh', () => {
     });
     // Restoring shows a quiet line, not the empty chat, and the question box waits.
     expect(screen.getByText('Opening your earlier chat…')).toBeInTheDocument();
-    expect(screen.queryByText('What do you want to know?')).not.toBeInTheDocument();
+    expect(screen.queryByText(READY)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled();
 
     const turn = await screen.findByRole('article');
@@ -237,11 +270,11 @@ describe('ChatScreen after a refresh', () => {
       screen.getByText('Your earlier chat is back.', { selector: '[aria-live]' }),
     ).toBeInTheDocument();
     await user.click(within(turn).getByRole('button', { name: 'Source 1, page 7' }));
-    const chip = within(turn).getByRole('button', { name: '[1] Page 7' });
-    expect(chip).toHaveAttribute('aria-expanded', 'true');
-    // The chip takes focus a frame later. Typing before then would send the rest of the
-    // keys, Enter included, to the chip instead of the question box.
-    await waitFor(() => expect(chip).toHaveFocus());
+    const card = screen.getByRole('listitem', { name: 'Source 1, page 7' });
+    expect(card).toHaveAttribute('aria-current', 'true');
+    // The card takes focus a frame later. Typing before then would send the rest of the
+    // keys, Enter included, to the card instead of the question box.
+    await waitFor(() => expect(card).toHaveFocus());
 
     await user.type(input, 'And in other cities?{Enter}');
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
@@ -289,7 +322,7 @@ describe('ChatScreen after a refresh', () => {
     const notice = await screen.findByText(CHAT_GONE, { selector: 'p:not([aria-live])' });
     expect(notice).toBeVisible();
     expect(screen.getByText(CHAT_GONE, { selector: '[aria-live]' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'What do you want to know?' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: READY })).toBeVisible();
     expect(sessionStorage.getItem(SAVED_KEY)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));

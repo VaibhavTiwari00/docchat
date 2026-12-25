@@ -1,6 +1,8 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { DocumentInfo } from '../../api/types';
 import { Button } from '../../components/Button/Button';
+import { DeskLayout } from '../../components/DeskLayout/DeskLayout';
+import { chat } from '../../copy';
 import { useOnline } from '../../hooks/useOnline';
 import { useStickToBottom } from '../../hooks/useStickToBottom';
 import { parseMarkdown, toPlainText } from '../../lib/markdown';
@@ -10,7 +12,8 @@ import { useAnswerMode } from './answerMode';
 import styles from './ChatScreen.module.css';
 import type { Turn } from './chatReducer';
 import { Composer } from './Composer';
-import { DocumentBar } from './DocumentBar';
+import { DocumentRail } from './DocumentRail';
+import { SourcesPanel } from './SourcesPanel';
 import { TurnView } from './Turn';
 import { useChat, type RestoreState } from './useChat';
 
@@ -49,6 +52,12 @@ function refocus(input: HTMLTextAreaElement | null) {
   if (!isTouch()) input?.focus();
 }
 
+/** Which answer's sources the panel shows, and which of its cards is selected. */
+interface Selection {
+  turnId: string;
+  chunkId: string | null;
+}
+
 interface Props {
   document: DocumentInfo;
   onNewDocument: () => void;
@@ -69,9 +78,36 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
   const streaming = last?.status === 'streaming';
   const title = `Questions and answers about ${document.filename}`;
 
+  // Nothing chosen means the latest answer that has sources, with no card selected.
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const chosen = selection ? state.turns.find((turn) => turn.id === selection.turnId) : undefined;
+  const shown = chosen ?? state.turns.findLast((turn) => turn.sources.length > 0);
+  const selectedChunkId = chosen && selection ? selection.chunkId : null;
+  const shownId = shown?.id;
+
+  // Focusing a citation previews its source; clicking it (or Enter) also focuses the card.
+  const handleCite = useCallback((turnId: string, chunkId: string, activate: boolean) => {
+    setSelection({ turnId, chunkId });
+    if (activate) setFocusRequest((n) => n + 1);
+  }, []);
+
+  const handleShowSources = useCallback((turnId: string) => {
+    setSelection({ turnId, chunkId: null });
+    setFocusRequest((n) => n + 1);
+  }, []);
+
+  const handleSelect = useCallback(
+    (chunkId: string) => {
+      if (shownId) setSelection({ turnId: shownId, chunkId });
+    },
+    [shownId],
+  );
+
   const handleAsk = useCallback(
     (question: string) => {
       ask(question, mode);
+      setSelection(null);
       toBottom();
       refocus(input.current);
     },
@@ -95,6 +131,7 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
 
   const handleNewChat = useCallback(() => {
     newChat();
+    setSelection(null);
     refocus(input.current);
   }, [newChat]);
 
@@ -149,7 +186,7 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
           </div>
         )}
         <h1 id="chat-title" className={styles.title} tabIndex={-1}>
-          What do you want to know?
+          {chat.ready(document.filename)}
         </h1>
         <p className={styles.lede}>
           Answers come only from this document, and every claim points to its page.
@@ -160,14 +197,9 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
         <ul className={styles.suggestions} role="list" aria-labelledby="suggestions-label">
           {SUGGESTIONS.map((suggestion) => (
             <li key={suggestion}>
-              <button
-                type="button"
-                className={styles.suggestion}
-                disabled={!online}
-                onClick={() => handleAsk(suggestion)}
-              >
+              <Button disabled={!online} onClick={() => handleAsk(suggestion)}>
                 {suggestion}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -185,6 +217,9 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
             turn={turn}
             isLast={i === state.turns.length - 1}
             onRetry={handleRetry}
+            selectedChunkId={turn.id === chosen?.id ? selectedChunkId : null}
+            onCite={handleCite}
+            onShowSources={handleShowSources}
           />
         ))}
       </section>
@@ -192,14 +227,27 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
   }
 
   return (
-    <div className={styles.screen}>
-      <DocumentBar
-        document={document}
-        onNewDocument={onNewDocument}
-        onNewChat={handleNewChat}
-        newChatDisabled={state.turns.length === 0}
-      />
-
+    <DeskLayout
+      rail={
+        <DocumentRail
+          document={document}
+          onNewChat={handleNewChat}
+          newChatDisabled={state.turns.length === 0}
+          onChangeDocument={onNewDocument}
+          mode={mode}
+          onModeChange={setMode}
+        />
+      }
+      aside={
+        <SourcesPanel
+          sources={shown?.sources ?? []}
+          selectedChunkId={selectedChunkId}
+          onSelect={handleSelect}
+          focusRequest={focusRequest}
+          question={shown?.question}
+        />
+      }
+    >
       {body}
 
       <p className="visually-hidden" aria-live="polite" aria-atomic="true">
@@ -210,7 +258,7 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
         <div className={styles.dockInner}>
           {away && state.turns.length > 0 && (
             <button type="button" className={styles.latest} onClick={toBottom}>
-              <span aria-hidden="true">↓</span> Latest
+              Latest
             </button>
           )}
           <Composer
@@ -218,13 +266,11 @@ export function ChatScreen({ document, onNewDocument, onDocumentGone }: Props) {
             streaming={streaming}
             offline={!online}
             waiting={restore.status === 'loading'}
-            mode={mode}
-            onModeChange={setMode}
             onAsk={handleAsk}
             onStop={handleStop}
           />
         </div>
       </div>
-    </div>
+    </DeskLayout>
   );
 }

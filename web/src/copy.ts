@@ -65,6 +65,13 @@ export const composer = {
 export const sources = {
   heading: 'Sources',
   toggle: (count: number) => `Sources (${count})`,
+  close: 'Close sources',
+  empty: 'The pages an answer cites appear here.',
+  forQuestion: (question: string) => `For: ${question}`,
+  card: (n: number, page: number) => `Source ${n}, page ${page}`,
+  show: (n: number, page: number) => `Show source ${n}, page ${page}`,
+  page: (page: number) => `Page ${page}`,
+  match: (score: number) => `Match ${score.toFixed(2)}`,
 };
 
 /**
