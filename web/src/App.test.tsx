@@ -8,8 +8,6 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main');
     expect(screen.getByRole('banner')).toHaveTextContent('DocChat');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Ask your documents. Check every answer.',
-    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Add a document');
   });
 });

@@ -19,11 +19,30 @@ export const shell = {
 export const upload = {
   heading: 'Add a document',
   helper: 'PDF or text file, up to 10 MB.',
+  choose: 'Choose a file',
+  drop: 'or drop it here',
+  dropping: 'Drop it anywhere to upload',
+  uploading: (size: string) => `Uploading ${size}`,
+  uploadingStatus: (fileName: string) => `Uploading ${fileName}`,
+  cancel: 'Cancel upload',
+  retry: 'Try again',
+  oneFile: 'Drop one file at a time.',
+  emptyFile: (fileName: string) => `“${fileName}” is empty.`,
+  limitsLabel: 'Limits',
+  limits: ['PDF or plain text (.txt)', 'Up to 10 MB'],
+  demoNote:
+    'This is a public demo. Your file is sent to third-party AI services to index and answer it, so don’t upload anything private or confidential.',
 };
 
 /** The processing screen, while the document is being read. */
 export const processing = {
   status: 'Reading your document. This takes a few seconds.',
+  restoring: 'Opening your document.',
+  slow: 'Still reading. Long documents can take up to a minute.',
+  retrying: 'Lost the connection to DocChat. Trying again.',
+  elapsed: (seconds: number) => `${seconds} s`,
+  failed: 'This document couldn’t be read.',
+  retry: 'Try again',
 };
 
 /** The conversation: empty state, questions, answers and their status lines. */

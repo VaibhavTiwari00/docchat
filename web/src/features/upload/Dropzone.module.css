@@ -1,92 +1,62 @@
-.zone {
+.dropzone {
   display: grid;
-  justify-items: start;
-  gap: var(--space-1);
-  max-width: var(--column-narrow);
-  margin-top: var(--space-6);
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 20rem;
+}
+
+/* A blank portrait page (1:1.414, like A4). Its outline is a UI part, so it needs 3:1. */
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  aspect-ratio: 1 / 1.414;
   padding: var(--space-5);
-  border: var(--border-strong) dashed var(--color-line-strong);
-  background-color: var(--color-paper-raised);
-  transition:
-    border-color var(--duration-base) var(--ease-out),
-    background-color var(--duration-base) var(--ease-out);
+  border: var(--line-hairline) solid var(--color-border-control);
+  border-radius: var(--radius-none);
+  background-color: var(--color-surface-raised);
 }
 
-/* Files over the page: the slip turns solid and gets highlighted. */
+/* Files over the window: the border turns to the action colour. An inset outline doubles
+   it without moving anything. */
 .dragging {
-  border-style: solid;
-  border-color: var(--color-accent);
-  background-image: var(--highlight-fill);
+  border-color: var(--color-action);
+  outline: var(--line-hairline) solid var(--color-action);
+  outline-offset: calc(-2 * var(--line-hairline));
 }
 
-.uploading {
-  border-style: solid;
-  border-color: var(--color-line);
-}
-
-.prompt {
+.fileName {
   max-width: 100%;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  line-height: var(--leading-snug);
+  font: var(--type-question);
+  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
 .meta {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
 }
 
 .action {
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
 }
 
-/* An indeterminate progress line: fetch cannot report how much of an upload is sent. */
-.track {
-  width: 100%;
-  height: var(--border-strong);
-  margin-top: var(--space-3);
-  overflow: hidden;
-  background-color: var(--color-line);
-}
-
-.bar {
-  display: block;
-  width: 40%;
-  height: 100%;
-  background-color: var(--color-accent);
-  animation: travel var(--duration-loop) var(--ease-out) infinite;
-}
-
-@keyframes travel {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    width: 100%;
-    animation: none;
-  }
+.hint {
+  font: var(--type-meta);
+  color: var(--color-text-muted);
 }
 
 .error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  justify-items: start;
   gap: var(--space-3);
-  max-width: var(--column-narrow);
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-danger);
-  background-color: var(--color-danger-surface);
-  font-size: var(--text-sm);
+}
+
+.errorText {
+  font: var(--type-ui);
+  color: var(--color-danger);
 }

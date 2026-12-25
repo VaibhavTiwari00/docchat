@@ -1,3 +1,5 @@
+import { errors, upload } from '../../copy';
+
 /** For the file picker: only offer PDF and plain text files. */
 export const ACCEPTED_FILE_TYPES = '.pdf,.txt,application/pdf,text/plain';
 
@@ -10,9 +12,9 @@ export function validateFile(file: File, maxBytes: number): string | null {
   const name = file.name.toLowerCase();
   const isPdf = name.endsWith('.pdf') || file.type === 'application/pdf';
   const isText = name.endsWith('.txt') || file.type === 'text/plain';
-  if (!isPdf && !isText) return `“${file.name}” is not a PDF or .txt file.`;
-  if (file.size === 0) return `“${file.name}” is empty.`;
-  if (file.size > maxBytes) return `“${file.name}” is larger than ${formatSize(maxBytes)}.`;
+  if (!isPdf && !isText) return errors.unsupportedType;
+  if (file.size === 0) return upload.emptyFile(file.name);
+  if (file.size > maxBytes) return errors.tooLarge;
   return null;
 }
 
