@@ -239,12 +239,14 @@ describe('ChatScreen after a refresh', () => {
       screen.getByText('Your earlier chat is back.', { selector: '[aria-live]' }),
     ).toBeInTheDocument();
     await user.click(within(turn).getByRole('button', { name: 'Source 1, page 7' }));
-    expect(within(turn).getByRole('button', { name: '[1] Page 7' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    const chip = within(turn).getByRole('button', { name: '[1] Page 7' });
+    expect(chip).toHaveAttribute('aria-expanded', 'true');
+    // The chip takes focus a frame later. Typing before then would send the rest of the
+    // keys, Enter included, to the chip instead of the question box.
+    await waitFor(() => expect(chip).toHaveFocus());
 
     await user.type(input, 'And in other cities?{Enter}');
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
     await answered();
     expect(asks.at(-1)?.conversationId).toBe(saved);
     expect(screen.getAllByRole('article')).toHaveLength(2);
