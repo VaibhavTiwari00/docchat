@@ -1,4 +1,4 @@
-/* One left-aligned column: heading, helper, then the page with its limits beside it. */
+/* One left-aligned column: heading, helper, then the drop box with the demo note beside it. */
 .screen {
   padding: var(--space-6) var(--space-4) var(--space-7);
 }
@@ -29,7 +29,7 @@
 
 @media (min-width: 700px) {
   .layout {
-    grid-template-columns: minmax(0, 20rem) minmax(0, 18rem);
+    grid-template-columns: minmax(0, 28rem) minmax(0, 18rem);
     align-items: start;
     gap: var(--space-6);
   }

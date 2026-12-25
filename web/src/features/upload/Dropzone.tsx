@@ -16,9 +16,9 @@ interface Props {
 }
 
 /**
- * The upload area: a blank portrait page. Dragging a file anywhere onto the window turns
- * its border to the action colour, and the button opens the file picker for keyboard and
- * touch users. While a file uploads, that same button turns into Cancel: React keeps the
+ * The upload area: a short drop box with the button and its hint in the centre. Dragging a
+ * file anywhere onto the window turns its border to the action colour and washes the box,
+ * and the button opens the file picker for keyboard and touch users. While a file uploads, that same button turns into Cancel: React keeps the
  * same element, so keyboard focus stays on it.
  */
 export function Dropzone({ state, dragging, onFiles, onCancel, onRetry }: Props) {
@@ -42,7 +42,6 @@ export function Dropzone({ state, dragging, onFiles, onCancel, onRetry }: Props)
         )}
         <Button
           variant={uploading ? 'secondary' : 'primary'}
-          className={styles.action}
           onClick={uploading ? onCancel : () => input.current?.click()}
         >
           {uploading ? upload.cancel : upload.choose}

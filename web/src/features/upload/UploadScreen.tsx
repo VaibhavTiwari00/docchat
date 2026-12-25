@@ -14,7 +14,7 @@ interface Props {
   notice?: string;
 }
 
-/** "Add a document": a heading, a portrait drop target and the demo note beside it. */
+/** "Add a document": a heading, a short drop box and the demo note beside it. */
 export function UploadScreen({ onUploaded, retryFile, notice }: Props) {
   const { state, upload, cancel, reject } = useUpload({
     initialFile: retryFile,

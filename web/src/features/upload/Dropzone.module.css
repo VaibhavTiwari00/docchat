@@ -2,30 +2,33 @@
   display: grid;
   gap: var(--space-4);
   width: 100%;
-  max-width: 20rem;
+  max-width: 28rem;
 }
 
-/* A blank portrait page (1:1.414, like A4). Its outline is a UI part, so it needs 3:1. */
+/* The drop box: a short bordered sheet with the button and its hint in the centre. Its
+   outline is a UI part, so it needs 3:1. */
 .page {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: var(--space-2);
   width: 100%;
-  aspect-ratio: 1 / 1.414;
-  padding: var(--space-5);
+  min-height: 13rem;
+  padding: var(--space-6) var(--space-5);
   border: var(--line-hairline) solid var(--color-border-control);
   border-radius: var(--radius-none);
   background-color: var(--color-surface-raised);
+  text-align: center;
 }
 
-/* Files over the window: the border turns to the action colour. An inset outline doubles
-   it without moving anything. */
+/* Files over the window: the border turns to the action colour and the box takes the
+   selection wash. An inset outline doubles the border without moving anything. */
 .dragging {
   border-color: var(--color-action);
   outline: var(--line-hairline) solid var(--color-action);
   outline-offset: calc(-2 * var(--line-hairline));
+  background-color: var(--color-selected);
 }
 
 .fileName {
@@ -36,13 +39,10 @@
 }
 
 .meta {
+  margin-bottom: var(--space-2);
   font: var(--type-meta);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
-}
-
-.action {
-  margin-top: var(--space-2);
 }
 
 .hint {

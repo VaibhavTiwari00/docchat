@@ -150,7 +150,7 @@ Chat, mobile (under 700px): one column, composer fixed at the bottom, sources in
 +------------------------------+
 ```
 
-Upload, desktop and mobile: one left-aligned column; the limits sit beside the page on desktop and under it on mobile.
+Upload, desktop and mobile: one left-aligned column; a short drop box with the button and its hint centred, and the demo note beside it on desktop and under it on mobile.
 
 ```
 Desktop                                       Mobile
@@ -158,11 +158,11 @@ Desktop                                       Mobile
 | [#] DocChat  | Add a document            |  | [#] DocChat          |
 |              | PDF or text file, up to   |  | Add a document       |
 |              | 10 MB.                    |  | PDF or text file ... |
-|              | +-----------+  - PDF/.txt |  | +------------------+ |
-|              | |  portrait |  - 10 MB    |  | |  portrait page   | |
-|              | |  page     |  - one file |  | |  1 : 1.414       | |
-|              | | 1 : 1.414 |             |  | +------------------+ |
-|              | +-----------+             |  | - PDF or .txt        |
+|              | +---------------+  Demo   |  | +------------------+ |
+|              | | [Choose file] |  note:  |  | | [Choose a file]  | |
+|              | | or drop here  |  no     |  | | or drop it here  | |
+|              | +---------------+  private|  | +------------------+ |
+|              |                    files  |  | Public demo note     |
 +--------------+---------------------------+  +----------------------+
 ```
 
@@ -237,3 +237,4 @@ Desktop                                       Mobile
 - **No scrim behind the drawer and sheet.** A scrim is the default, but it dims the answer the reader is checking, so the panel is non-modal and citations stay clickable.
 - **Page numbers use tabular numerals, not a mono face, and meta is separated by spacing and labels, not middle dots.** One family stays one family.
 - **Links are always underlined.** Link colour against body text is 1.40:1 in Navy and 2.03:1 in Pine, so colour alone cannot mark a link.
+- **The drop target is a short box, not a portrait page (after launch).** The empty 1 : 1.414 page read as a blank document and left the button stranded at its edge; a 13rem box with the button and hint centred keeps the target large for dragging without the empty space. While a file is dragged over the window it takes the selection wash as well as the action border.
