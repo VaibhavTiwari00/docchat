@@ -1,0 +1,82 @@
+[
+  {
+    "id": "a1",
+    "kind": "multi-search",
+    "question": "If I refer a candidate who gets hired and I also claim the home office allowance, how much do I receive in total?",
+    "expected": "Rs 65,000 in total: the Rs 50,000 referral bonus plus the Rs 15,000 home office allowance.",
+    "keywords": ["65,000"],
+    "expectedPages": [10, 6]
+  },
+  {
+    "id": "a2",
+    "kind": "calculation",
+    "question": "I am travelling for 4 days and staying 4 nights in a hotel in a metro city. What is the most I can claim for the hotel and the meals together?",
+    "expected": "Rs 21,600: 4 nights at the Rs 4,500 metro hotel cap plus 4 days of the Rs 900 meal allowance.",
+    "keywords": ["21,600"],
+    "expectedPages": [5]
+  },
+  {
+    "id": "a3",
+    "kind": "page-lookup",
+    "question": "What is the first rule on page 7?",
+    "expected": "Passwords must be at least 14 characters long (and be changed every 180 days).",
+    "keywords": ["14 characters"],
+    "expectedPages": [7]
+  },
+  {
+    "id": "a4",
+    "kind": "multi-search",
+    "question": "Who founded Nimbus Robotics, and who is the lab lead that approves after-hours lab work?",
+    "expected": "Meera Kulkarni founded the company, and Arjun Sethi is the lab lead.",
+    "keywords": ["Meera Kulkarni", "Arjun Sethi"],
+    "expectedPages": [1, 8]
+  },
+  {
+    "id": "a5",
+    "kind": "calculation",
+    "question": "My laptop's depreciated value is Rs 60,000 and I lost it through negligence. How much do I have to pay?",
+    "expected": "Rs 12,000, which is 20 percent of the Rs 60,000 depreciated value.",
+    "keywords": ["12,000"],
+    "expectedPages": [6]
+  },
+  {
+    "id": "a6",
+    "kind": "multi-search",
+    "question": "Which is longer, maternity leave or the notice period for people managers, and by how many days?",
+    "expected": "Maternity leave is longer: 26 weeks (182 days) against the 90-day notice period for people managers, so 92 days longer.",
+    "keywords": ["92"],
+    "expectedPages": [4, 12]
+  },
+  {
+    "id": "a7",
+    "kind": "calculation",
+    "question": "What is the most I can claim for driving 300 km by car to a customer site plus one hotel night outside a metro city?",
+    "expected": "Rs 6,600: 300 km at Rs 12 per km is Rs 3,600, plus the Rs 3,000 hotel cap outside metro cities.",
+    "keywords": ["6,600"],
+    "expectedPages": [5]
+  },
+  {
+    "id": "a8",
+    "kind": "page-lookup",
+    "question": "What is the learning budget on page 9 plus the referral bonus on page 10?",
+    "expected": "Rs 90,000: the Rs 40,000 yearly learning budget plus the Rs 50,000 referral bonus.",
+    "keywords": ["90,000"],
+    "expectedPages": [9, 10]
+  },
+  {
+    "id": "a9",
+    "kind": "multi-search",
+    "question": "How many days do I have to submit an expense claim, and how quickly does the grievance cell respond?",
+    "expected": "Expense claims must be submitted within 30 days, and the grievance cell responds within 7 working days.",
+    "keywords": ["30 days", "7 working days"],
+    "expectedPages": [5, 11]
+  },
+  {
+    "id": "a10",
+    "kind": "calculation",
+    "question": "How much phone allowance does an employee without a company phone get in a full year?",
+    "expected": "Rs 9,600 a year: Rs 800 per month for 12 months.",
+    "keywords": ["9,600"],
+    "expectedPages": [6]
+  }
+]
