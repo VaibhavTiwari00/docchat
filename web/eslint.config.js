@@ -29,5 +29,12 @@ export default defineConfig(
       ],
     },
   },
+  {
+    // Node scripts (npm run shots, qa, check:design, check:contrast). The Playwright ones pass
+    // callbacks to page.evaluate, which run in the browser, so both sets of globals apply.
+    files: ['scripts/**/*.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
   prettier,
 );
