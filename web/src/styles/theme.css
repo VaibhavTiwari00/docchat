@@ -4,9 +4,10 @@
  * app means editing this file; no component has to change. Names describe a job
  * (--color-ink-muted is "secondary text"), not a value, so a new palette keeps working.
  *
- * Direction "Marginalia": DocChat should feel like a document someone has annotated. Warm
- * paper, ink-dark text, a proofreader's red for citations and actions, page numbers set in
- * a typewriter mono, faint ruled lines and a red margin rule behind the content.
+ * Direction "Marginalia": DocChat should feel like a document someone has annotated. Pale
+ * paper, ink-dark text, a pine green for citations and actions, page numbers set in a
+ * typewriter mono, faint ruled lines and a green margin rule behind the content. Colours
+ * follow the Pine palette: paper #F3F5F2, ink #16212B, action #1E5A4B, highlight #F2D95C.
  * Light ("paper") is the default. Dark ("reading lamp") applies when the system prefers
  * dark, unless <html data-theme="light"> forces light.
  */
@@ -14,9 +15,9 @@
 :root {
   color-scheme: light dark;
 
-  /* Type: an editorial serif to display, a legibility-first sans to read, a mono for references. */
-  --font-display: 'Newsreader Variable', 'Newsreader', Georgia, serif;
-  --font-body: 'Atkinson Hyperlegible', 'Trebuchet MS', sans-serif;
+  /* Type: a soft, warm serif to display, a clear sans to read, a mono for references. */
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'Cascadia Mono', monospace;
 
   --text-xs: 0.75rem;
@@ -80,47 +81,47 @@
   --z-toast: 30;
 
   /* Colour, light ("paper"). Text colours meet WCAG AA (4.5:1 or more) on --color-paper. */
-  --color-paper: #f6f1e7;
-  --color-paper-raised: #fbf8f2;
-  --color-paper-sunken: #ece4d6;
-  --color-ink: #1d1a16;
-  --color-ink-muted: #5e564b;
-  --color-line: #d6cbb9;
+  --color-paper: #f3f5f2;
+  --color-paper-raised: #fafbf9;
+  --color-paper-sunken: #e6ebe7;
+  --color-ink: #16212b;
+  --color-ink-muted: #55616b;
+  --color-line: #d3d9d5;
   /* Lines that outline a control: 3:1 or more against paper, as WCAG asks for UI parts. */
-  --color-line-strong: #93846c;
-  --color-rule: rgb(29 26 22 / 0.055);
-  --color-margin-rule: rgb(181 54 27 / 0.3);
-  --color-accent: #b5361b;
-  --color-accent-strong: #8f2a14;
-  --color-on-accent: #fbf8f2;
-  --color-highlight: rgb(240 196 64 / 0.4);
-  --color-focus: #1d1a16;
-  --color-danger: #9b1c1c;
-  --color-danger-surface: #f6dfd7;
+  --color-line-strong: #76857e;
+  --color-rule: rgb(22 33 43 / 0.055);
+  --color-margin-rule: rgb(30 90 75 / 0.3);
+  --color-accent: #1e5a4b;
+  --color-accent-strong: #154236;
+  --color-on-accent: #fafbf9;
+  --color-highlight: rgb(242 217 92 / 0.55);
+  --color-focus: #16212b;
+  --color-danger: #b42318;
+  --color-danger-surface: #fbe4e1;
   --color-success: #2f6b3a;
   --color-success-surface: #e3eedb;
   --color-warning: #7a4f00;
   --color-warning-surface: #f5e6bf;
-  --shadow-raised: 0 1px 0 rgb(29 26 22 / 0.06), 0 12px 32px -18px rgb(29 26 22 / 0.45);
+  --shadow-raised: 0 1px 0 rgb(22 33 43 / 0.06), 0 12px 32px -18px rgb(22 33 43 / 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     /* Colour, dark ("reading lamp"). Same AA rule on --color-paper. */
-    --color-paper: #15120e;
-    --color-paper-raised: #1e1a15;
-    --color-paper-sunken: #0f0d0a;
-    --color-ink: #efe7d8;
-    --color-ink-muted: #b9ad99;
-    --color-line: #3a332a;
-    --color-line-strong: #7d7160;
-    --color-rule: rgb(239 231 216 / 0.045);
-    --color-margin-rule: rgb(255 122 89 / 0.28);
-    --color-accent: #ff7a59;
-    --color-accent-strong: #ff9d80;
-    --color-on-accent: #15120e;
-    --color-highlight: rgb(240 196 64 / 0.24);
-    --color-focus: #efe7d8;
+    --color-paper: #0f1614;
+    --color-paper-raised: #16201d;
+    --color-paper-sunken: #0b100f;
+    --color-ink: #e6ece9;
+    --color-ink-muted: #a9b5af;
+    --color-line: #2b3632;
+    --color-line-strong: #6f7d77;
+    --color-rule: rgb(230 236 233 / 0.045);
+    --color-margin-rule: rgb(111 207 177 / 0.28);
+    --color-accent: #6fcfb1;
+    --color-accent-strong: #9be0c9;
+    --color-on-accent: #0f1614;
+    --color-highlight: rgb(242 217 92 / 0.26);
+    --color-focus: #e6ece9;
     --color-danger: #ff8f80;
     --color-danger-surface: #3a1a16;
     --color-success: #8fd19e;
