@@ -1,21 +1,22 @@
+/* Three looks: primary (action fill), secondary (sheet with an ink border), quiet (text). */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  /* 44px: large enough to hit with a finger. */
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-thin) solid transparent;
-  border-radius: var(--radius-sm);
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: var(--line-hairline) solid transparent;
+  border-radius: var(--radius-control);
   background: none;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.01em;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
+  font: var(--type-ui);
+}
+
+/* Big enough to hit with a finger. */
+@media (pointer: coarse) {
+  .button {
+    min-height: var(--touch-target);
+  }
 }
 
 .button:disabled {
@@ -23,50 +24,49 @@
 }
 
 .primary {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background-color: var(--color-action);
+  color: var(--color-action-text);
 }
 
 .primary:hover:not(:disabled) {
-  background-color: var(--color-accent-strong);
+  background-color: color-mix(in srgb, var(--color-action) 82%, var(--color-text));
 }
 
-/* A disabled main action turns neutral rather than see-through: faded red with white text
-   reads as broken, while sunken paper reads as "not yet". */
+/* Disabled turns neutral rather than see-through: faded pine reads as broken. */
 .primary:disabled {
-  border-color: var(--color-line);
-  background-color: var(--color-paper-sunken);
-  color: var(--color-ink-muted);
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
 }
 
 .secondary {
-  border-color: var(--color-ink);
-  color: var(--color-ink);
+  border-color: var(--color-text);
+  background-color: var(--color-surface-raised);
+  color: var(--color-text);
 }
 
 .secondary:hover:not(:disabled) {
-  background-color: var(--color-paper-sunken);
+  background-color: var(--color-surface);
 }
 
 .secondary:disabled {
-  border-color: var(--color-line);
-  color: var(--color-ink-muted);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
 }
 
+/* Tertiary: text in the action colour, underlined on hover and focus. */
 .quiet {
   padding-inline: 0;
-  color: var(--color-ink-muted);
-  font-weight: var(--weight-regular);
+  color: var(--color-action);
+}
+
+.quiet:hover:not(:disabled),
+.quiet:focus-visible {
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: var(--line-hairline);
   text-underline-offset: 0.2em;
 }
 
-.quiet:hover:not(:disabled) {
-  color: var(--color-ink);
-}
-
 .quiet:disabled {
-  opacity: 0.55;
-  text-decoration: none;
+  color: var(--color-text-muted);
 }
