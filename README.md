@@ -31,7 +31,7 @@ If port 3000 is taken, run `APP_PORT=3200 docker compose up --build` and open th
 - **App:** a Render web service with the Docker runtime, connected to this repository. Every push to `master` deploys.
 - **Environment variables:** set them in the Render dashboard, never in the repo. Use the same names as `.env.example`, with these values:
   - `DATABASE_URL`: the pooled Neon URL.
-  - `NODE_ENV=production`, `TRUST_PROXY=1`, `MAX_UPLOAD_MB=5`.
+  - `NODE_ENV=production`, `TRUST_PROXY=3`, `MAX_UPLOAD_MB=5`.
   - `CORS_ORIGINS`: the Render URL.
 - **Migrations:** they run on container start.
 - **Health check path:** `/health`.
