@@ -2,6 +2,8 @@ import { AppError } from '../lib/errors.js';
 import type { LlmClient, Usage } from '../lib/llm.js';
 import type { Logger } from '../lib/logger.js';
 import { buildPrompt, NOT_FOUND_ANSWER, type ChatMessage } from '../prompts/answer.js';
+import type { Tool } from '../tools/index.js';
+import { runAgent, type ToolCallRecord, type ToolEventData } from './agent.service.js';
 import {
   assertConversation,
   createConversation,
@@ -15,20 +17,29 @@ import { SourceList, type Source } from './sources.js';
 
 export type { Source } from './sources.js';
 
+/** simple: one search and one answer (Part 3). agent: the model may call tools first. */
+export type AskMode = 'simple' | 'agent';
+
 export interface AskDeps extends RetrieveDeps {
   llm: LlmClient;
   logger: Logger;
   /** The model that rewrites follow-ups; the answer model when not given. */
   rewriteLlm?: LlmClient;
-  /** Part 6 limits. Optional with the .env.example defaults, so older callers keep working. */
+  /** Part 6 settings. Optional with the .env.example defaults, so older callers keep working. */
   historyMessages?: number;
   historyMaxTokens?: number;
+  agentMaxSteps?: number;
+  defaultMode?: AskMode;
+  /** For tests: a shorter tool timeout and other tools than the real ones. */
+  toolTimeoutMs?: number;
+  tools?: readonly Tool[];
 }
 
 export interface AskInput {
   question: string;
   /** Continue this conversation; a new one is created when it is missing. */
   conversationId?: string;
+  mode?: AskMode;
 }
 
 export interface AskOptions {
@@ -47,17 +58,24 @@ export interface DoneData {
   answer: string;
   usage: Usage;
   latencyMs: number;
+  /** Each tool the agent ran and how long it took; empty in simple mode. */
+  toolCalls: ToolCallRecord[];
+  /** Model calls for the answer; 1 in simple mode. */
+  steps: number;
 }
 
 export type AskEvent =
   | { event: 'meta'; data: MetaData }
   | { event: 'sources'; data: Source[] }
+  | { event: 'tool'; data: ToolEventData }
   | { event: 'token'; data: { text: string } }
   | { event: 'done'; data: DoneData };
 
 interface AnswerResult {
   answer: string;
   usage: Usage;
+  toolCalls: ToolCallRecord[];
+  steps: number;
 }
 
 const noUsage = (): Usage => ({ inputTokens: 0, outputTokens: 0 });
@@ -89,7 +107,7 @@ async function* answerSimply(
   // Nothing is close enough: answering anyway would mean guessing, so skip the model.
   if (chunks.length === 0) {
     yield { event: 'token', data: { text: NOT_FOUND_ANSWER } };
-    return { answer: NOT_FOUND_ANSWER, usage: noUsage() };
+    return { answer: NOT_FOUND_ANSWER, usage: noUsage(), toolCalls: [], steps: 1 };
   }
 
   let answer = '';
@@ -102,7 +120,7 @@ async function* answerSimply(
     answer += event.text;
     yield { event: 'token', data: { text: event.text } };
   }
-  return { answer, usage };
+  return { answer, usage, toolCalls: [], steps: 1 };
 }
 
 /**
@@ -120,9 +138,14 @@ export async function* answerQuestion(
 ): AsyncGenerator<AskEvent> {
   const started = Date.now();
   const { signal } = options;
+  const logger = options.logger ?? deps.logger;
+  const mode = input.mode ?? deps.defaultMode ?? 'simple';
   const document = await getDocument(deps.db, documentId);
   if (document.status !== 'ready') {
     throw new AppError(409, 'DOCUMENT_NOT_READY', `Document is ${document.status}, not ready`);
+  }
+  if (mode === 'agent' && !deps.llm.streamWithTools) {
+    throw new AppError(501, 'AGENT_UNAVAILABLE', 'Agent mode is not available on this server');
   }
 
   const history = input.conversationId
@@ -130,9 +153,10 @@ export async function* answerQuestion(
     : [];
   const rewrite = await rewriteQuestion(deps.rewriteLlm ?? deps.llm, history, input.question, {
     signal,
-    logger: options.logger ?? deps.logger,
+    logger,
   });
   // The rewritten question is only for the search; the model answers the user's own words.
+  // Agent mode starts with the same search, so it is never worse at finding the text.
   const chunks = await retrieveChunks(deps, documentId, rewrite.question);
   // Created only now, so a request that failed above leaves no empty conversation behind.
   const conversationId = input.conversationId ?? (await createConversation(deps.db, documentId));
@@ -144,7 +168,28 @@ export async function* answerQuestion(
   const sources = new SourceList();
   yield { event: 'sources', data: sources.add(chunks).added };
 
-  const result = yield* answerSimply(deps.llm, input.question, chunks, history, signal);
+  const result: AnswerResult =
+    mode === 'agent'
+      ? yield* runAgent(
+          {
+            llm: deps.llm,
+            db: deps.db,
+            logger,
+            retrieval: deps,
+            maxSteps: deps.agentMaxSteps ?? 5,
+            toolTimeoutMs: deps.toolTimeoutMs,
+            tools: deps.tools,
+          },
+          {
+            documentId,
+            question: input.question,
+            history,
+            firstSearch: { query: rewrite.question, chunks },
+            sources,
+          },
+          signal,
+        )
+      : yield* answerSimply(deps.llm, input.question, chunks, history, signal);
 
   // The client left before the end: it never got the whole answer, so nothing is saved.
   if (signal?.aborted) return;
@@ -155,6 +200,8 @@ export async function* answerQuestion(
       answer: result.answer,
       usage: addUsage(rewrite.usage, result.usage),
       latencyMs: Date.now() - started,
+      toolCalls: result.toolCalls,
+      steps: result.steps,
     },
   };
 }

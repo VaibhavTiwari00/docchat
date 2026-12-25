@@ -66,6 +66,8 @@ describe('config', () => {
       HISTORY_MESSAGES: 6,
       HISTORY_MAX_TOKENS: 1000,
       REWRITE_MODEL: 'some-model',
+      AGENT_MAX_STEPS: 5,
+      DEFAULT_ASK_MODE: 'simple',
     });
   });
 
@@ -75,12 +77,16 @@ describe('config', () => {
       HISTORY_MESSAGES: '0',
       HISTORY_MAX_TOKENS: '2000',
       REWRITE_MODEL: 'cheap-model',
+      AGENT_MAX_STEPS: '3',
+      DEFAULT_ASK_MODE: 'agent',
     });
 
     expect(config).toMatchObject({
       HISTORY_MESSAGES: 0,
       HISTORY_MAX_TOKENS: 2000,
       REWRITE_MODEL: 'cheap-model',
+      AGENT_MAX_STEPS: 3,
+      DEFAULT_ASK_MODE: 'agent',
     });
   });
 
@@ -105,6 +111,9 @@ describe('config', () => {
     ['an origin that is not a URL', { CORS_ORIGINS: 'not a url' }, 'CORS_ORIGINS'],
     ['a negative history size', { HISTORY_MESSAGES: '-1' }, 'HISTORY_MESSAGES'],
     ['a tiny history budget', { HISTORY_MAX_TOKENS: '10' }, 'HISTORY_MAX_TOKENS'],
+    ['no agent steps', { AGENT_MAX_STEPS: '0' }, 'AGENT_MAX_STEPS'],
+    ['too many agent steps', { AGENT_MAX_STEPS: '11' }, 'AGENT_MAX_STEPS'],
+    ['an unknown ask mode', { DEFAULT_ASK_MODE: 'turbo' }, 'DEFAULT_ASK_MODE'],
   ])('rejects %s', async (_name, override, variable) => {
     const { exit, errors } = await loadWith({ ...validEnv, ...override });
 

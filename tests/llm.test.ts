@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGeminiClient, LlmError, type LlmClient, type LlmEvent } from '../src/lib/llm.js';
+import {
+  createGeminiClient,
+  LlmError,
+  type LlmClient,
+  type LlmEvent,
+  type ToolLlmEvent,
+  type ToolPrompt,
+} from '../src/lib/llm.js';
 
 const prompt = { system: 'Rules', messages: [{ role: 'user' as const, content: 'Hi' }] };
 
@@ -82,5 +89,153 @@ describe('createGeminiClient', () => {
     const { client } = clientWith(sseResponse(usageEvent));
 
     await expect(collect(client)).rejects.toBeInstanceOf(LlmError);
+  });
+});
+
+describe('createGeminiClient with tools', () => {
+  const tools = [
+    {
+      name: 'calculate',
+      description: 'Maths',
+      parameters: { type: 'object', properties: { expression: { type: 'string' } } },
+    },
+  ];
+  const partEvent = (part: object) =>
+    `data: ${JSON.stringify({ candidates: [{ content: { parts: [part] } }] })}\r\n\r\n`;
+  const toolPrompt = (overrides: Partial<ToolPrompt> = {}): ToolPrompt => ({
+    system: 'Rules',
+    messages: [{ role: 'user', content: 'Hi' }],
+    tools,
+    ...overrides,
+  });
+
+  async function collectTurn(client: LlmClient, prompt: ToolPrompt) {
+    const events: ToolLlmEvent[] = [];
+    for await (const event of client.streamWithTools!(prompt)) events.push(event);
+    return events;
+  }
+
+  it('returns a tool call with its id and signature', async () => {
+    const call = { id: 'call_1', name: 'calculate', args: { expression: '1 + 1' } };
+    const { client } = clientWith(
+      sseResponse(partEvent({ functionCall: call, thoughtSignature: 'SIG' }) + usageEvent),
+    );
+
+    expect(await collectTurn(client, toolPrompt())).toEqual([
+      {
+        type: 'end',
+        turn: {
+          content: [
+            {
+              type: 'tool_call',
+              id: 'call_1',
+              name: 'calculate',
+              input: { expression: '1 + 1' },
+              signature: 'SIG',
+            },
+          ],
+          stopReason: 'tool_call',
+          usage: { inputTokens: 10, outputTokens: 6 },
+        },
+      },
+    ]);
+  });
+
+  it('streams the answer and keeps the signature sent in a last, empty part', async () => {
+    const { client } = clientWith(
+      sseResponse(
+        partEvent({ text: 'Rs ' }) +
+          partEvent({ text: '900' }) +
+          partEvent({ text: '', thoughtSignature: 'SIG2' }),
+      ),
+    );
+
+    expect(await collectTurn(client, toolPrompt())).toEqual([
+      { type: 'text', text: 'Rs ' },
+      { type: 'text', text: '900' },
+      {
+        type: 'end',
+        turn: {
+          content: [{ type: 'text', text: 'Rs 900', signature: 'SIG2' }],
+          stopReason: 'answer',
+          usage: { inputTokens: 0, outputTokens: 0 },
+        },
+      },
+    ]);
+  });
+
+  it('sends the tools, earlier calls with their signatures, and the results', async () => {
+    const { client, fetchFn } = clientWith(sseResponse(partEvent({ text: 'ok' })));
+
+    await collectTurn(
+      client,
+      toolPrompt({
+        toolChoice: 'none',
+        messages: [
+          { role: 'user', content: 'Hi' },
+          {
+            role: 'assistant',
+            content: [
+              {
+                type: 'tool_call',
+                id: 'call_1',
+                name: 'calculate',
+                input: { expression: '1 + 1' },
+                signature: 'SIG',
+              },
+            ],
+          },
+          {
+            role: 'tool',
+            results: [
+              { callId: 'call_1', name: 'calculate', content: '1 + 1 = 2', isError: false },
+              { name: 'get_page', content: 'Page 99 does not exist.', isError: true },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(JSON.parse(String(fetchFn.mock.calls[0]?.[1]?.body))).toEqual({
+      systemInstruction: { parts: [{ text: 'Rules' }] },
+      contents: [
+        { role: 'user', parts: [{ text: 'Hi' }] },
+        {
+          role: 'model',
+          parts: [
+            {
+              functionCall: { id: 'call_1', name: 'calculate', args: { expression: '1 + 1' } },
+              thoughtSignature: 'SIG',
+            },
+          ],
+        },
+        {
+          role: 'user',
+          parts: [
+            {
+              functionResponse: {
+                id: 'call_1',
+                name: 'calculate',
+                response: { output: '1 + 1 = 2' },
+              },
+            },
+            {
+              functionResponse: {
+                name: 'get_page',
+                response: { error: 'Page 99 does not exist.' },
+              },
+            },
+          ],
+        },
+      ],
+      tools: [{ functionDeclarations: tools }],
+      toolConfig: { functionCallingConfig: { mode: 'NONE' } },
+    });
+  });
+
+  it('throws when the turn has neither text nor a tool call', async () => {
+    const { client } = clientWith(sseResponse(usageEvent));
+
+    await expect(collectTurn(client, toolPrompt())).rejects.toBeInstanceOf(LlmError);
   });
 });

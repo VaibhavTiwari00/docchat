@@ -33,6 +33,8 @@ const app = createApp({
   rewriteLlm,
   historyMessages: config.HISTORY_MESSAGES,
   historyMaxTokens: config.HISTORY_MAX_TOKENS,
+  agentMaxSteps: config.AGENT_MAX_STEPS,
+  defaultMode: config.DEFAULT_ASK_MODE,
   topK: config.TOP_K,
   minSimilarity: config.MIN_SIMILARITY,
   chunkSize: config.CHUNK_SIZE,

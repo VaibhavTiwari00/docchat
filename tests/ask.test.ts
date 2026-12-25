@@ -118,6 +118,8 @@ describe('POST /documents/:id/ask', () => {
       answer: 'Refunds take 30 days [1].',
       usage: { inputTokens: 50, outputTokens: 8 },
       latencyMs: expect.any(Number),
+      toolCalls: [],
+      steps: 1,
     });
   });
 

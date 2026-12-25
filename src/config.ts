@@ -39,6 +39,10 @@ const envSchema = z
     HISTORY_MAX_TOKENS: numeric.pipe(z.number().int().min(100).max(20_000)).default(1000),
     // The model that rewrites follow-ups into standalone questions; defaults to LLM_MODEL.
     REWRITE_MODEL: z.string().min(1).optional(),
+    // Agent mode: the most model calls that may use tools before a best-effort answer.
+    AGENT_MAX_STEPS: numeric.pipe(z.number().int().min(1).max(10)).default(5),
+    // The mode used when a request does not choose one.
+    DEFAULT_ASK_MODE: z.enum(['simple', 'agent']).default('simple'),
   })
   .refine((env) => env.CHUNK_OVERLAP < env.CHUNK_SIZE, {
     path: ['CHUNK_OVERLAP'],

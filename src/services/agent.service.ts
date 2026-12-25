@@ -1,0 +1,293 @@
+import type { Db } from '../lib/db.js';
+import { EmbeddingsError } from '../lib/embeddings.js';
+import {
+  LlmError,
+  type LlmClient,
+  type ModelTurn,
+  type ToolCallBlock,
+  type ToolMessage,
+  type ToolPrompt,
+  type ToolResult,
+  type Usage,
+} from '../lib/llm.js';
+import type { Logger } from '../lib/logger.js';
+import {
+  agentSystemPrompt,
+  buildAgentQuestion,
+  formatToolResult,
+  stepLimitNote,
+} from '../prompts/agent.js';
+import { historyMessages, type ChatMessage } from '../prompts/answer.js';
+import {
+  tools as defaultTools,
+  parseToolInput,
+  toToolDefinitions,
+  ToolError,
+  type Tool,
+} from '../tools/index.js';
+import type { RetrievedChunk, RetrieveDeps } from './retrieve.service.js';
+import type { Source, SourceList } from './sources.js';
+
+/** A tool that takes longer than this is stopped, and the model is told so. */
+export const TOOL_TIMEOUT_MS = 10_000;
+
+export interface AgentDeps {
+  llm: LlmClient;
+  db: Db;
+  logger: Logger;
+  retrieval: RetrieveDeps;
+  /** The most model calls that may use tools; then one more call writes the answer. */
+  maxSteps: number;
+  toolTimeoutMs?: number;
+  /** The tools the model may call; tests can pass their own. */
+  tools?: readonly Tool[];
+}
+
+export interface AgentInput {
+  documentId: string;
+  /** The user's own words; they go to the model. */
+  question: string;
+  history: ChatMessage[];
+  /** The first search, done before the loop with the rewritten question. */
+  firstSearch: { query: string; chunks: RetrievedChunk[] };
+  /** Already holds the first search's sources, numbered 1, 2, 3... */
+  sources: SourceList;
+}
+
+/** Live progress for the client. Never holds document text: only names, inputs and timings. */
+export type ToolEventData =
+  | { name: string; status: 'started'; input?: Record<string, unknown> }
+  | { name: string; status: 'finished'; ms: number; ok: boolean };
+
+export interface ToolCallRecord {
+  name: string;
+  ms: number;
+}
+
+export type AgentEvent =
+  | { event: 'sources'; data: Source[] }
+  | { event: 'tool'; data: ToolEventData }
+  | { event: 'token'; data: { text: string } };
+
+export interface AgentResult {
+  answer: string;
+  usage: Usage;
+  toolCalls: ToolCallRecord[];
+  /** Model calls made, including the best-effort answer after the limit. */
+  steps: number;
+  stoppedAtLimit: boolean;
+}
+
+class ToolTimeoutError extends Error {
+  constructor(ms: number) {
+    super(`The tool did not finish within ${ms / 1000} seconds.`);
+    this.name = 'ToolTimeoutError';
+  }
+}
+
+/** Runs work with its own time limit; it also stops when the request is aborted. */
+async function withTimeout<T>(
+  work: (signal: AbortSignal) => Promise<T>,
+  ms: number,
+  parent?: AbortSignal,
+): Promise<T> {
+  const timeout = AbortSignal.timeout(ms);
+  const signal = parent ? AbortSignal.any([timeout, parent]) : timeout;
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(timeout.aborted ? new ToolTimeoutError(ms) : signal.reason);
+    if (signal.aborted) return onAbort();
+    signal.addEventListener('abort', onAbort, { once: true });
+    work(signal)
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
+/** What the model reads when a tool fails. Only our own messages are passed on. */
+function errorText(err: unknown): { text: string; code: string } {
+  if (err instanceof ToolError) return { text: err.message, code: 'TOOL_ERROR' };
+  if (err instanceof ToolTimeoutError) return { text: err.message, code: 'TIMEOUT' };
+  if (err instanceof EmbeddingsError) {
+    return { text: 'Search is not available right now.', code: 'PROVIDER_ERROR' };
+  }
+  return { text: 'The tool failed.', code: 'FAILED' };
+}
+
+const addUsage = (a: Usage, b: Usage): Usage => ({
+  inputTokens: a.inputTokens + b.inputTokens,
+  outputTokens: a.outputTokens + b.outputTokens,
+});
+
+interface CallOutcome {
+  result: ToolResult;
+  record: ToolCallRecord;
+}
+
+/**
+ * Runs one tool call and reports it: started, sources (if any), finished. Unknown tools,
+ * invalid input, failures and timeouts become an error result for the model, which can
+ * then try again: a tool problem never ends the request.
+ */
+async function* runToolCall(
+  call: ToolCallBlock,
+  deps: AgentDeps,
+  input: AgentInput,
+  signal: AbortSignal | undefined,
+): AsyncGenerator<AgentEvent, CallOutcome> {
+  const started = Date.now();
+  const tool = (deps.tools ?? defaultTools).find((candidate) => candidate.name === call.name);
+  // The model chose this name; keep it short before it reaches the client and the logs.
+  const name = tool?.name ?? call.name.slice(0, 64);
+  const inputBytes = JSON.stringify(call.input ?? null).length;
+
+  const finish = (ok: boolean, content: string, code?: string) => {
+    const ms = Date.now() - started;
+    deps.logger.info(
+      { tool: name, inputBytes, ms, ok, ...(code ? { error: code } : {}) },
+      'tool call',
+    );
+    return {
+      event: { event: 'tool', data: { name, status: 'finished', ms, ok } } satisfies AgentEvent,
+      outcome: {
+        result: { callId: call.id, name, content, isError: !ok },
+        record: { name, ms },
+      } satisfies CallOutcome,
+    };
+  };
+
+  if (!tool) {
+    yield { event: 'tool', data: { name, status: 'started' } };
+    const available = (deps.tools ?? defaultTools).map((candidate) => candidate.name).join(', ');
+    const done = finish(
+      false,
+      `There is no tool called "${name}". Use one of: ${available}.`,
+      'UNKNOWN_TOOL',
+    );
+    yield done.event;
+    return done.outcome;
+  }
+
+  const parsed = parseToolInput(tool, call.input);
+  if (!parsed.ok) {
+    yield { event: 'tool', data: { name, status: 'started' } };
+    const done = finish(false, parsed.error, 'INVALID_INPUT');
+    yield done.event;
+    return done.outcome;
+  }
+
+  // The validated input is the model's query, page or expression: never document text.
+  yield { event: 'tool', data: { name, status: 'started', input: parsed.input } };
+  try {
+    const output = await withTimeout(
+      (toolSignal) =>
+        tool.handler(parsed.input, {
+          documentId: input.documentId,
+          db: deps.db,
+          logger: deps.logger,
+          retrieval: deps.retrieval,
+          signal: toolSignal,
+        }),
+      deps.toolTimeoutMs ?? TOOL_TIMEOUT_MS,
+      signal,
+    );
+    const { ids, added } = input.sources.add(output.chunks ?? []);
+    if (added.length > 0) yield { event: 'sources', data: added };
+    const numbered = (output.chunks ?? []).map((chunk, i) => ({ ...chunk, id: ids[i]! }));
+    const done = finish(true, formatToolResult(numbered, output.text));
+    yield done.event;
+    return done.outcome;
+  } catch (err) {
+    // The client is gone: stop the whole answer instead of telling the model.
+    if (signal?.aborted) throw err;
+    const { text, code } = errorText(err);
+    if (code === 'FAILED') deps.logger.warn({ err, tool: name }, 'tool failed unexpectedly');
+    const done = finish(false, text, code);
+    yield done.event;
+    return done.outcome;
+  }
+}
+
+/**
+ * An agent loop: the model sees the tools and either answers or asks for tool calls. Our
+ * code checks each call, runs it and sends the result back, and the model goes on until
+ * it answers. Every call costs time and tokens, and a confused model could ask for tools
+ * forever, so the loop stops after maxSteps model calls with tools: one last call without
+ * tools then writes the best answer it can, and our code adds a note that it may be
+ * incomplete. Text is streamed to the client as soon as the model writes it.
+ */
+export async function* runAgent(
+  deps: AgentDeps,
+  input: AgentInput,
+  signal?: AbortSignal,
+): AsyncGenerator<AgentEvent, AgentResult> {
+  const { llm } = deps;
+  if (!llm.streamWithTools) throw new LlmError('This LLM client does not support tools');
+
+  const firstIds = input.sources.add(input.firstSearch.chunks).ids;
+  const firstChunks = input.firstSearch.chunks.map((chunk, i) => ({ ...chunk, id: firstIds[i]! }));
+  const messages: ToolMessage[] = [
+    ...historyMessages(input.history),
+    {
+      role: 'user',
+      content: buildAgentQuestion(input.question, input.firstSearch.query, firstChunks),
+    },
+  ];
+  const definitions = toToolDefinitions(deps.tools ?? defaultTools);
+
+  let answer = '';
+  let usage: Usage = { inputTokens: 0, outputTokens: 0 };
+  const toolCalls: ToolCallRecord[] = [];
+
+  for (let step = 1; ; step++) {
+    const limitReached = step > deps.maxSteps;
+    const prompt: ToolPrompt = {
+      system: agentSystemPrompt({ history: input.history.length > 0, limitReached }),
+      // A copy: the list grows after this call, and the call should see it as it was.
+      messages: [...messages],
+      tools: definitions,
+      toolChoice: limitReached ? 'none' : 'auto',
+    };
+
+    let turn: ModelTurn | undefined;
+    let wroteThisStep = false;
+    for await (const event of llm.streamWithTools(prompt, signal)) {
+      if (event.type === 'end') {
+        turn = event.turn;
+        continue;
+      }
+      // Text from an earlier step (rare: models usually call tools silently) stays visible,
+      // so the new text starts on its own paragraph.
+      if (!wroteThisStep && answer !== '') {
+        answer += '\n\n';
+        yield { event: 'token', data: { text: '\n\n' } };
+      }
+      wroteThisStep = true;
+      answer += event.text;
+      yield { event: 'token', data: { text: event.text } };
+    }
+    if (!turn) throw new LlmError('The model stream ended without a result');
+    usage = addUsage(usage, turn.usage);
+
+    const calls = turn.content.filter(
+      (block): block is ToolCallBlock => block.type === 'tool_call',
+    );
+    if (calls.length === 0 || limitReached) {
+      if (limitReached) {
+        const note = `${answer.trim() === '' ? '' : '\n\n'}${stepLimitNote(deps.maxSteps)}`;
+        answer += note;
+        yield { event: 'token', data: { text: note } };
+      }
+      return { answer, usage, toolCalls, steps: step, stoppedAtLimit: limitReached };
+    }
+
+    messages.push({ role: 'assistant', content: turn.content });
+    const results: ToolResult[] = [];
+    // One after the other, so the citation numbers follow the order of the calls.
+    for (const call of calls) {
+      const { result, record } = yield* runToolCall(call, deps, input, signal);
+      results.push(result);
+      toolCalls.push(record);
+    }
+    messages.push({ role: 'tool', results });
+  }
+}
