@@ -1,0 +1,26 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.75rem;
+}
+
+/* The page's text lines: thin and quiet next to the one marked line. */
+.line {
+  fill: currentColor;
+  opacity: 0.45;
+}
+
+.highlight {
+  fill: var(--color-highlight);
+}
+
+.wordmark {
+  font: var(--type-wordmark);
+}

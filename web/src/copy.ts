@@ -13,6 +13,12 @@ export const shell = {
   skipLink: 'Skip to content',
   newChat: 'New chat',
   changeDocument: 'Change document',
+  /** The rail's label for the document block and the chat actions. */
+  document: 'Document',
+  actions: 'Chat actions',
+  pages: (count: number) => (count === 1 ? '1 page' : `${count} pages`),
+  statusReading: 'Reading',
+  statusReady: 'Ready',
 };
 
 /** The upload screen. */

@@ -1,33 +1,6 @@
+/* The root wrapper: the skip link, the offline banner and the current screen's desk. */
 .app {
-  position: relative;
-  display: flex;
-  flex-direction: column;
   min-height: 100dvh;
-}
-
-/* The red margin rule of a legal pad, halfway into the gutter left of the content. */
-.app::before {
-  content: '';
-  position: fixed;
-  inset-block: 0;
-  left: calc(max(0px, (100vw - var(--page-max)) / 2) + var(--page-gutter) / 2);
-  width: var(--border-thin);
-  background-color: var(--color-margin-rule);
-  pointer-events: none;
-}
-
-/* A column, so a screen can fill the height left under the header (the chat does). */
-.main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  width: 100%;
-  max-width: var(--page-max);
-  margin-inline: auto;
-  padding-inline: var(--page-gutter);
-}
-
-/* The skip link moves focus here; the whole page needs no focus ring. */
-.main:focus-visible {
-  outline: none;
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
