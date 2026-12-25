@@ -7,6 +7,8 @@
  * component needs a new string, add it to that area's object.
  */
 
+import { env } from './lib/env';
+
 /** The rail (desktop) or top bar (tablet, mobile): brand, document and chat actions. */
 export const shell = {
   wordmark: 'DocChat',
@@ -24,7 +26,7 @@ export const shell = {
 /** The upload screen. */
 export const upload = {
   heading: 'Add a document',
-  helper: 'PDF or text file, up to 10 MB.',
+  helper: `PDF or text file, up to ${env.maxUploadMb} MB.`,
   choose: 'Choose a file',
   drop: 'or drop it here',
   dropping: 'Drop it anywhere to upload',
@@ -115,7 +117,7 @@ export const disclosure = {
 
 /** Error messages: what happened, then what to do. */
 export const errors = {
-  tooLarge: 'That file is larger than 10 MB. Choose a smaller file.',
+  tooLarge: `That file is larger than ${env.maxUploadMb} MB. Choose a smaller file.`,
   unsupportedType: 'Only PDF and text files are supported.',
   stillReading: 'The document is still being read. Try again in a moment.',
   tooManyRequests: 'Too many requests. Wait a minute, then try again.',

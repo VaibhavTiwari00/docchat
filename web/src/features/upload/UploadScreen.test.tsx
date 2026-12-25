@@ -5,6 +5,7 @@ import { ApiContext } from '../../api/apiContext';
 import { createApi } from '../../api/client';
 import { createMockFetch } from '../../api/mock/mockFetch';
 import { errors, upload } from '../../copy';
+import { env } from '../../lib/env';
 import { UploadScreen } from './UploadScreen';
 
 function setup() {
@@ -53,7 +54,9 @@ describe('UploadScreen', () => {
   it('shows the heading, the limits in the helper, and the file button', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(upload.heading);
-    expect(screen.getByText(upload.helper)).toHaveTextContent('PDF or text file, up to 10 MB.');
+    expect(screen.getByText(upload.helper)).toHaveTextContent(
+      `PDF or text file, up to ${env.maxUploadMb} MB.`,
+    );
     expect(screen.getByRole('button', { name: upload.choose })).toBeInTheDocument();
   });
 
