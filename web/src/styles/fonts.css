@@ -3,6 +3,7 @@
  * to a font CDN: faster first load, nothing to break offline, and no visitor data shared
  * with a third party. Only the styles the theme uses are imported.
  */
+@import '@fontsource-variable/atkinson-hyperlegible-next';
 @import '@fontsource-variable/newsreader/opsz.css';
 @import '@fontsource-variable/newsreader/opsz-italic.css';
 @import '@fontsource/atkinson-hyperlegible/400.css';

@@ -11,6 +11,68 @@
  * dark, unless <html data-theme="light"> forces light.
  */
 
+@import './themes/pine.css';
+@import './themes/navy-saffron.css';
+@import './themes/slate-lime.css';
+
+/*
+ * The restyle's semantic tokens ("Marked-up page"). Components use only these names; each
+ * points at a primitive from the active theme file in ./themes. This block comes before
+ * the old theme on purpose: where both define a name (--color-highlight, --color-focus,
+ * --color-danger), the old value still wins, so the old screens look exactly as before
+ * until the restyle replaces the old theme.
+ */
+:root {
+  --color-surface: var(--palette-paper);
+  --color-surface-raised: var(--palette-sheet);
+  --color-text: var(--palette-ink);
+  --color-text-muted: var(--palette-ink-muted);
+  --color-border: var(--palette-rule);
+  /* Outlines of inputs and drop targets need 3:1 against their surface (WCAG 1.4.11). */
+  --color-border-control: var(--palette-ink-muted);
+  --color-action: var(--palette-action);
+  --color-action-text: var(--palette-white);
+  --color-selected: var(--palette-action-wash);
+  /* Evidence only: the selected snippet, the brand mark's line, the reading animation. */
+  --color-highlight: var(--palette-highlight);
+  --color-focus: var(--palette-ink);
+  --color-danger: var(--palette-danger);
+
+  --radius-none: 0;
+  --radius-control: 2px;
+  --radius-popover: 4px;
+
+  --font-ui: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --type-wordmark: 700 1.375rem/1.2 var(--font-ui);
+  --type-title: 700 1.75rem/1.25 var(--font-ui);
+  --type-question: 650 1.125rem/1.4 var(--font-ui);
+  --type-answer: 400 1.0625rem/1.6 var(--font-ui);
+  --type-ui: 600 0.875rem/1.4 var(--font-ui);
+  --type-meta: 400 0.8125rem/1.45 var(--font-ui);
+  --measure-answer: 66ch;
+
+  --line-hairline: 1px;
+  --line-strong: 2px;
+
+  --control-height: 2.5rem;
+  --touch-target: 2.75rem;
+  --rail-width: 15rem;
+  --sources-width: 21.25rem;
+  --citation-size: 1.5rem;
+
+  /* The only shadow, for popovers. Everything else is separated by hairlines. */
+  --shadow-popover: 0 0.5rem 1.5rem -0.75rem color-mix(in srgb, var(--palette-ink) 40%, transparent);
+
+  --duration-pulse: 200ms;
+  --duration-disclosure: 150ms;
+  --duration-reading: 1600ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-sticky: 10;
+  --z-overlay: 30;
+  --z-popover: 40;
+}
+
 :root {
   color-scheme: light dark;
 
@@ -163,6 +225,9 @@
 /* People who ask for less motion get none: every duration becomes instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {
+    --duration-pulse: 0ms;
+    --duration-disclosure: 0ms;
+    --duration-reading: 0ms;
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;

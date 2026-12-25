@@ -1,0 +1,13 @@
+/* Navy and saffron: an alternate palette, chosen with <html data-theme="navy-saffron">. */
+:root[data-theme='navy-saffron'] {
+  --palette-paper: #f5f6f8;
+  --palette-sheet: #ffffff;
+  --palette-ink: #121a2b;
+  --palette-ink-muted: #535c6e;
+  --palette-rule: #d5d9e0;
+  --palette-action: #1d3557;
+  --palette-action-wash: #e4e9f2;
+  --palette-highlight: #f5b942;
+  --palette-danger: #b42318;
+  --palette-white: #ffffff;
+}
