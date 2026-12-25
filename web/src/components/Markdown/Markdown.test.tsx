@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { parseInline, parseMarkdown, toPlainText } from '../../lib/markdown';
+import { hideOpenMarkers, parseInline, parseMarkdown, toPlainText } from '../../lib/markdown';
 import { Markdown } from './Markdown';
 
 const cite = (n: number) => <sup data-testid="cite">{n}</sup>;
@@ -48,6 +48,32 @@ describe('Markdown', () => {
     );
     expect(container.querySelector('p')).toHaveTextContent('Some **bold');
     expect(container.querySelector('pre')).toHaveTextContent('const x');
+  });
+
+  it('hides a bold or code marker that is still open while streaming', () => {
+    const { container, rerender } = render(
+      <Markdown text="The cap is **Rs 4,5" renderCite={cite} streaming />,
+    );
+    expect(container).toHaveTextContent(/^The cap is Rs 4,5$/);
+
+    rerender(<Markdown text="The cap is **Rs 4,500** a night" renderCite={cite} streaming />);
+    expect(container.querySelector('strong')).toHaveTextContent('Rs 4,500');
+
+    // A finished answer keeps a real stray marker.
+    rerender(<Markdown text="The cap is **Rs 4,5" renderCite={cite} />);
+    expect(container).toHaveTextContent('The cap is **Rs 4,5');
+  });
+});
+
+describe('hideOpenMarkers', () => {
+  it('drops only an unmatched opener on the last line', () => {
+    expect(hideOpenMarkers('Run `npm ru')).toBe('Run npm ru');
+    expect(hideOpenMarkers('**Done** and **half')).toBe('**Done** and half');
+    expect(hideOpenMarkers('**a**\n\nAll closed')).toBe('**a**\n\nAll closed');
+  });
+
+  it('leaves an open code fence alone', () => {
+    expect(hideOpenMarkers('```\nconst a = `x')).toBe('```\nconst a = `x');
   });
 });
 

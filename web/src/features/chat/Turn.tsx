@@ -98,6 +98,7 @@ export const TurnView = memo(function TurnView({ turn, isLast, onRetry }: Props)
           <Markdown
             text={turn.answer}
             renderCite={renderCite}
+            streaming={streaming}
             trailing={streaming ? <span className={styles.caret} aria-hidden="true" /> : null}
           />
         )}

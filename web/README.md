@@ -3,6 +3,41 @@
 The browser app for the DocChat API: upload a PDF or text file, then ask questions and get
 streamed answers that cite their pages. React, TypeScript and Vite.
 
+## What it does
+
+- **Upload:** drag and drop or pick a PDF or `.txt` file. Type and size are checked before
+  upload, and processing is followed until the document is ready or has failed.
+- **Answers:**
+  - They stream in as they are written, with Stop, safe markdown, and citations like [1]
+    that open their source passage.
+  - Sources show as "Page N" chips with the matching passage.
+- **Follow-ups:** questions such as "And in other cities?" work, because each question
+  carries the conversation. When the API rewrote a follow-up for its search, the turn shows
+  "Searched for: …".
+- **Answer modes:** choose Simple (one search, fastest) or Agent (it can search more than
+  once, read whole pages and calculate) with the **Mode** button next to Ask. The choice is
+  remembered in `localStorage`.
+- **Agent activity:** while the agent works you see each step ("Reading page 7…"). After the
+  answer, "How I got this" lists the steps with their durations, along with the latency and
+  token usage.
+- **Restore:** a refresh brings the conversation back from the API. The ids are kept in
+  `sessionStorage`. New chat and New document clear them.
+- **Every state is handled:**
+  - offline;
+  - rate limited ("try again in a moment");
+  - AI provider down (Retry);
+  - a dropped stream, which keeps the partial answer and offers Retry;
+  - a document or conversation that no longer exists.
+- **Accessibility:**
+  - Works end to end with the keyboard only.
+  - Focus is visible, and the answer is announced in a live region.
+  - Contrast meets AA in light and dark.
+  - `prefers-reduced-motion` is respected.
+  - Works from 360px phones up. On touch screens focus never opens the keyboard by itself.
+
+Keys: **Enter** sends, **Shift+Enter** starts a new line, **Esc** stops an answer or closes the
+Mode menu.
+
 ## Setup
 
 Needs Node.js 26.
@@ -94,9 +129,42 @@ Every colour, font, size, space, line and timing is a CSS variable in `src/style
 and components use only those variables, so a new look starts there. Light and dark colours
 are both in that file.
 
+Restyle these first, as they shape most of what people see:
+
+1. `src/styles/theme.css`: colours, fonts, sizes and spacing for the whole app.
+2. `components/Button`: every action uses it (primary, secondary, quiet).
+3. `features/chat/Composer` and `ModeMenu`: the question box, Ask/Stop and the mode menu.
+4. `features/chat/Turn` and `SourcesList`: the question and answer layout, citations and
+   the page chips.
+5. `features/chat/Activity`: the agent's live steps and "How I got this".
+6. `features/upload/UploadScreen` and `ProcessingScreen`: the first screens a visitor sees.
+7. `components/AppHeader` and `features/chat/DocumentBar`.
+
 ## Backend status
 
 The app follows the Part 6 contract: conversations with follow-ups, the Simple and Agent answer
 modes, and `tool` events with their input, duration and outcome. A server without Part 6
 ignores the `mode` and `conversationId` it is sent, sends no `meta` or `tool` events, and its
 `done` has no `toolCalls`; the app works without them. Mock mode sends all of them.
+
+## Known limits
+
+- A restored conversation shows no "Searched for" line and no "How I got this". The API
+  stores only each question, its answer and the answer's sources.
+- The conversation is remembered per browser tab (`sessionStorage`), so a new tab starts
+  fresh.
+
+## Deploying
+
+The build is a static site. On Render, for example, create a Static Site from this
+repository with:
+
+- root directory `web`;
+- build command `npm ci && npm run build`;
+- publish directory `dist`.
+
+Settings:
+
+- Set `VITE_API_URL` to the API's URL. Vite writes it into the build, so changing it needs a
+  rebuild.
+- Add the site's address to the API's `CORS_ORIGINS`.

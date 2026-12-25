@@ -4,6 +4,7 @@ import { Button } from '../../components/Button/Button';
 import { useOnline } from '../../hooks/useOnline';
 import { useStickToBottom } from '../../hooks/useStickToBottom';
 import { parseMarkdown, toPlainText } from '../../lib/markdown';
+import { isTouch } from '../../lib/pointer';
 import { progressAnnouncement } from './activityText';
 import { useAnswerMode } from './answerMode';
 import styles from './ChatScreen.module.css';
@@ -43,11 +44,9 @@ function announce(turn: Turn | undefined, restore: RestoreState): string {
 /**
  * Moves keyboard focus back to the question box. On a touch screen that would pop the
  * on-screen keyboard up over the answer the reader is about to read, so there it stays put.
- * Test environments without matchMedia count as mouse-and-keyboard.
  */
 function refocus(input: HTMLTextAreaElement | null) {
-  const touch = typeof window.matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  if (!touch) input?.focus();
+  if (!isTouch()) input?.focus();
 }
 
 interface Props {

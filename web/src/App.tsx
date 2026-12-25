@@ -12,6 +12,7 @@ import {
   type SavedDocument,
 } from './features/upload/savedDocument';
 import { UploadScreen } from './features/upload/UploadScreen';
+import { isTouch } from './lib/pointer';
 
 /** Which screen is showing, with what that screen needs. */
 type Stage =
@@ -39,13 +40,14 @@ export function App() {
    * A new screen replaces the old one without a page load, so the browser would leave
    * keyboard focus on an element that no longer exists. After every screen change, focus
    * moves to the new screen's heading (or the element marked data-autofocus), so keyboard
-   * and screen reader users continue from the top of the new screen.
+   * and screen reader users continue from the top of the new screen. On touch screens the
+   * heading gets it instead, because focusing the question box would open the keyboard.
    */
   useEffect(() => {
     if (!navigated) return;
     window.scrollTo(0, 0);
     const target =
-      main.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      (isTouch() ? null : main.current?.querySelector<HTMLElement>('[data-autofocus]')) ??
       main.current?.querySelector<HTMLElement>('h1');
     target?.focus();
   }, [stage, navigated]);

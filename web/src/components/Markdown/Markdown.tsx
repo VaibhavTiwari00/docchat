@@ -1,5 +1,5 @@
 import { Fragment, memo, useMemo, type ReactNode } from 'react';
-import { parseMarkdown, type Block, type Inline } from '../../lib/markdown';
+import { hideOpenMarkers, parseMarkdown, type Block, type Inline } from '../../lib/markdown';
 import styles from './Markdown.module.css';
 
 type RenderCite = (n: number) => ReactNode;
@@ -10,6 +10,8 @@ interface Props {
   renderCite: RenderCite;
   /** Shown at the end of the last block, such as a typing caret. */
   trailing?: ReactNode;
+  /** The text is still arriving: hide a bold or code marker that is not closed yet. */
+  streaming?: boolean;
 }
 
 function renderInline(nodes: Inline[], renderCite: RenderCite): ReactNode[] {
@@ -81,8 +83,16 @@ function renderBlock(block: Block, key: number, renderCite: RenderCite, trailing
  * ever inserted as HTML (no dangerouslySetInnerHTML), so markup inside an answer shows as
  * plain text instead of running. memo skips re-rendering when the text has not changed.
  */
-export const Markdown = memo(function Markdown({ text, renderCite, trailing }: Props) {
-  const blocks = useMemo(() => parseMarkdown(text), [text]);
+export const Markdown = memo(function Markdown({
+  text,
+  renderCite,
+  trailing,
+  streaming = false,
+}: Props) {
+  const blocks = useMemo(
+    () => parseMarkdown(streaming ? hideOpenMarkers(text) : text),
+    [text, streaming],
+  );
   return (
     <div className={styles.markdown}>
       {blocks.map((block, i) =>

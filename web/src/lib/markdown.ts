@@ -55,6 +55,28 @@ export function parseInline(text: string, depth = 0): Inline[] {
   return nodes;
 }
 
+const dropLast = (line: string, marker: string) => {
+  const i = line.lastIndexOf(marker);
+  return line.slice(0, i) + line.slice(i + marker.length);
+};
+
+/**
+ * While an answer streams, its last line can stop inside **bold** or `code` whose closing
+ * marker has not arrived yet, so the raw "**" would flash on screen until it does. This
+ * drops such an unmatched opening marker from the last line. Once the answer is complete
+ * the text is rendered as it is, so a real stray marker still shows. Inside an open code
+ * fence nothing changes, because there the characters are shown as typed.
+ */
+export function hideOpenMarkers(text: string): string {
+  const fences = text.split('\n').filter((line) => /^\s*```/.test(line)).length;
+  if (fences % 2 === 1) return text;
+  const start = text.lastIndexOf('\n') + 1;
+  let line = text.slice(start);
+  if ((line.match(/`/g) ?? []).length % 2 === 1) line = dropLast(line, '`');
+  if ((line.match(/\*\*/g) ?? []).length % 2 === 1) line = dropLast(line, '**');
+  return text.slice(0, start) + line;
+}
+
 export function parseMarkdown(source: string): Block[] {
   const blocks: Block[] = [];
   let paragraph: string[] = [];
