@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The citation mark [1] from the logo, in the accent colour. -->
+  <rect width="32" height="32" rx="6" fill="#b5361b" />
+  <g fill="none" stroke="#fbf8f2" stroke-width="2.5">
+    <path d="M11.5 8H8v16h3.5M20.5 8H24v16h-3.5" />
+    <path d="M14 12.5l3-2.5v13" />
+  </g>
+</svg>
