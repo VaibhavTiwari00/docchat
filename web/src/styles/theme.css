@@ -1,28 +1,17 @@
 /*
- * Design tokens. Every colour, font, size, space, line and timing in the app is a CSS
- * variable defined in this file, and components use only these variables. Restyling the
- * app means editing this file; no component has to change. Names describe a job
- * (--color-ink-muted is "secondary text"), not a value, so a new palette keeps working.
- *
- * Direction "Marginalia": DocChat should feel like a document someone has annotated. Warm
- * paper, ink-dark text, a proofreader's red for citations and actions, page numbers set in
- * a typewriter mono, faint ruled lines and a red margin rule behind the content.
- * Light ("paper") is the default. Dark ("reading lamp") applies when the system prefers
- * dark, unless <html data-theme="light"> forces light.
+ * Design tokens, direction "Marked-up page" (docs/DESIGN.md). Components use only the
+ * semantic names in the first block; each colour points at a --palette-* primitive from
+ * the active theme file in ./themes, chosen by <html data-theme>. Swapping the theme
+ * swaps the palette without touching a component. There is no dark mode.
  */
 
 @import './themes/pine.css';
 @import './themes/navy-saffron.css';
 @import './themes/slate-lime.css';
 
-/*
- * The restyle's semantic tokens ("Marked-up page"). Components use only these names; each
- * points at a primitive from the active theme file in ./themes. This block comes before
- * the old theme on purpose: where both define a name (--color-highlight, --color-focus,
- * --color-danger), the old value still wins, so the old screens look exactly as before
- * until the restyle replaces the old theme.
- */
 :root {
+  color-scheme: light;
+
   --color-surface: var(--palette-paper);
   --color-surface-raised: var(--palette-sheet);
   --color-text: var(--palette-ink);
@@ -41,6 +30,14 @@
   --radius-none: 0;
   --radius-control: 2px;
   --radius-popover: 4px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
 
   --font-ui: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --type-wordmark: 700 1.375rem/1.2 var(--font-ui);
@@ -73,153 +70,79 @@
   --z-popover: 40;
 }
 
+/*
+ * ---------------------------------------------------------------------------------------
+ * Legacy aliases: delete when no component uses them (end of Step 3).
+ * Old "Marginalia" names that components still read, mapped onto the tokens above so
+ * the old screens render in the new look. They bring back nothing the brief bans: no
+ * gradients, no shadow, no radius above 4px, one font family, no hover or loop motion.
+ * Never use these names in new code.
+ * ---------------------------------------------------------------------------------------
+ */
 :root {
-  color-scheme: light dark;
+  --color-paper: var(--color-surface);
+  --color-paper-raised: var(--color-surface-raised);
+  --color-paper-sunken: var(--color-border);
+  --color-ink: var(--color-text);
+  --color-ink-muted: var(--color-text-muted);
+  --color-line: var(--color-border);
+  --color-line-strong: var(--color-border-control);
+  --color-margin-rule: transparent;
+  --color-accent: var(--color-action);
+  --color-accent-strong: var(--color-action);
+  --color-on-accent: var(--color-action-text);
+  --color-danger-surface: var(--color-surface-raised);
+  --color-warning: var(--color-text);
+  --color-warning-surface: var(--color-surface-raised);
+  --color-success: var(--color-text-muted);
 
-  /* Type: an editorial serif to display, a legibility-first sans to read, a mono for references. */
-  --font-display: 'Newsreader Variable', 'Newsreader', Georgia, serif;
-  --font-body: 'Atkinson Hyperlegible', 'Trebuchet MS', sans-serif;
-  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', monospace;
+  --font-display: var(--font-ui);
+  --font-mono: var(--font-ui);
 
-  --text-xs: 0.75rem;
+  /* Sizes snap to the new scale: meta 13, ui 14, answer 17, question 18, title 28. */
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-md: 1.0625rem;
-  --text-lg: 1.3125rem;
+  --text-lg: 1.125rem;
   --text-xl: 1.75rem;
-  --text-2xl: clamp(2.1rem, 1.5rem + 2.4vw, 3.25rem);
-  --text-display: clamp(2.6rem, 1.4rem + 4.6vw, 5.25rem);
-
-  --leading-display: 0.98;
+  --text-2xl: 1.75rem;
+  --text-display: 1.75rem;
+  --leading-display: 1.25;
   --leading-snug: 1.25;
   --leading-lede: 1.45;
   --leading-body: 1.6;
-  --tracking-display: -0.025em;
-  --tracking-label: 0.12em;
+  --tracking-display: normal;
+  --tracking-label: normal;
   --weight-regular: 400;
-  --weight-medium: 500;
+  --weight-medium: 600;
   --weight-bold: 700;
-  --measure: 64ch;
 
-  /* Space: a 4px-based scale. */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --space-8: 4.5rem;
-  --space-9: 7rem;
-
-  /* Layout */
+  --space-8: var(--space-7);
+  --space-9: var(--space-7);
   --page-max: 78rem;
-  --page-gutter: clamp(1.25rem, 5vw, 4rem);
-  --margin-column: 18rem;
-  --column-narrow: 40rem;
-  --margin-rule-offset: clamp(0.5rem, 2.5vw, 2rem);
-  /* Chat: the "Q"/"A" marks' column, and the width answers are set in for easy reading. */
-  --chat-marker: 2.5rem;
-  --chat-measure: 44rem;
+  --page-gutter: var(--space-5);
+  --margin-column: var(--sources-width);
+  --column-narrow: var(--measure-answer);
+  --chat-marker: var(--space-6);
+  --chat-measure: var(--measure-answer);
 
-  /* Lines and corners: paper is cut, not rounded. */
-  --border-thin: 1px;
-  --border-strong: 2px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-round: 50%;
-  --rule-gap: 1.75rem;
+  --border-thin: var(--line-hairline);
+  --border-strong: var(--line-strong);
+  --radius-sm: var(--radius-control);
+  --radius-round: var(--radius-none);
+  --shadow-raised: none;
 
-  /* Fills and textures that used to be written inline in components. */
-  --texture-ruled: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--rule-gap) - 1px),
-    var(--color-rule) calc(var(--rule-gap) - 1px),
-    var(--color-rule) var(--rule-gap)
-  );
-  --fade-to-paper: linear-gradient(to bottom, transparent, var(--color-paper) var(--space-5));
-  --highlight-fill: linear-gradient(var(--color-highlight), var(--color-highlight));
-  --highlight-underline: linear-gradient(
-    to top,
-    transparent 0.2em,
-    var(--color-highlight) 0.2em 0.58em,
-    transparent 0.58em
-  );
+  --fade-to-paper: none;
+  --highlight-fill: none;
+  --highlight-underline: none;
 
-  /* Motion */
-  --duration-fast: 120ms;
-  --duration-base: 220ms;
-  --duration-slow: 640ms;
-  --duration-loop: 1400ms;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --stagger: 80ms;
+  /* Hover fades, entrances and loops are not among the three allowed motions. */
+  --duration-fast: 0ms;
+  --duration-base: 0ms;
+  --duration-loop: 0ms;
+  --ease-out: var(--ease-standard);
 
-  /* Layers */
-  --z-header: 10;
-  --z-popover: 20;
-  --z-toast: 30;
-
-  /* Colour, light ("paper"). Text colours meet WCAG AA (4.5:1 or more) on --color-paper. */
-  --color-paper: #f6f1e7;
-  --color-paper-raised: #fbf8f2;
-  --color-paper-sunken: #ece4d6;
-  --color-ink: #1d1a16;
-  --color-ink-muted: #5e564b;
-  --color-line: #d6cbb9;
-  /* Lines that outline a control: 3:1 or more against paper, as WCAG asks for UI parts. */
-  --color-line-strong: #93846c;
-  --color-rule: rgb(29 26 22 / 0.055);
-  --color-margin-rule: rgb(181 54 27 / 0.3);
-  --color-accent: #b5361b;
-  --color-accent-strong: #8f2a14;
-  --color-on-accent: #fbf8f2;
-  --color-highlight: rgb(240 196 64 / 0.4);
-  --color-focus: #1d1a16;
-  --color-danger: #9b1c1c;
-  --color-danger-surface: #f6dfd7;
-  --color-success: #2f6b3a;
-  --color-success-surface: #e3eedb;
-  --color-warning: #7a4f00;
-  --color-warning-surface: #f5e6bf;
-  --shadow-raised: 0 1px 0 rgb(29 26 22 / 0.06), 0 12px 32px -18px rgb(29 26 22 / 0.45);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    /* Colour, dark ("reading lamp"). Same AA rule on --color-paper. */
-    --color-paper: #15120e;
-    --color-paper-raised: #1e1a15;
-    --color-paper-sunken: #0f0d0a;
-    --color-ink: #efe7d8;
-    --color-ink-muted: #b9ad99;
-    --color-line: #3a332a;
-    --color-line-strong: #7d7160;
-    --color-rule: rgb(239 231 216 / 0.045);
-    --color-margin-rule: rgb(255 122 89 / 0.28);
-    --color-accent: #ff7a59;
-    --color-accent-strong: #ff9d80;
-    --color-on-accent: #15120e;
-    --color-highlight: rgb(240 196 64 / 0.24);
-    --color-focus: #efe7d8;
-    --color-danger: #ff8f80;
-    --color-danger-surface: #3a1a16;
-    --color-success: #8fd19e;
-    --color-success-surface: #17301d;
-    --color-warning: #f2c46d;
-    --color-warning-surface: #33270f;
-    --shadow-raised: 0 1px 0 rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.8);
-  }
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-/* Small screens: a narrower margin for the "Q"/"A" marks leaves more room for the text. */
-@media (max-width: 40rem) {
-  :root {
-    --chat-marker: 1.75rem;
-  }
+  --z-header: var(--z-sticky);
 }
 
 /* People who ask for less motion get none: every duration becomes instant. */
@@ -228,10 +151,5 @@
     --duration-pulse: 0ms;
     --duration-disclosure: 0ms;
     --duration-reading: 0ms;
-    --duration-fast: 0ms;
-    --duration-base: 0ms;
-    --duration-slow: 0ms;
-    --duration-loop: 0ms;
-    --stagger: 0ms;
   }
 }
