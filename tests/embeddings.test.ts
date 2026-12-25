@@ -63,6 +63,27 @@ describe('createEmbeddings', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('stops the request and its retries when the signal is aborted', async () => {
+    let calls = 0;
+    // A request that never answers, until its signal aborts it.
+    const fetchFn = ((_url, init) => {
+      calls += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal!.reason), {
+          once: true,
+        });
+      });
+    }) as typeof fetch;
+    const client = createEmbeddings({ ...options, fetchFn });
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 10);
+
+    await expect(client.embed(['a'], 'query', controller.signal)).rejects.toBeInstanceOf(
+      EmbeddingsError,
+    );
+    expect(calls).toBe(1);
+  });
+
   it('tells Voyage whether it embeds documents or a question', async () => {
     const { fetchFn, bodies } = fakeFetch([]);
     const client = createEmbeddings({ ...options, fetchFn });

@@ -9,6 +9,7 @@ import { EmbeddingsError } from './lib/embeddings.js';
 import { AppError } from './lib/errors.js';
 import { LlmError } from './lib/llm.js';
 import { askRouter } from './routes/ask.js';
+import { conversationsRouter } from './routes/conversations.js';
 import { documentsRouter } from './routes/documents.js';
 import { healthRouter } from './routes/health.js';
 import type { AskDeps } from './services/ask.service.js';
@@ -105,6 +106,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(express.json({ limit: '10kb' }));
   app.use(documentsRouter(deps, deps.maxUploadMb));
   app.use(askRouter(deps));
+  app.use(conversationsRouter(db));
 
   app.use(() => {
     throw new AppError(404, 'NOT_FOUND', 'Route not found');

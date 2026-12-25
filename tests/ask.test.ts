@@ -89,14 +89,18 @@ const ask = (app: ReturnType<typeof appWith>, id: string, question: unknown) =>
   request(app).post(`/documents/${id}/ask`).send({ question });
 
 describe('POST /documents/:id/ask', () => {
-  it('streams sources, then tokens, then done', async () => {
+  it('streams meta, sources, then tokens, then done', async () => {
     const res = await ask(appWith(), ids.ready!, 'How long do refunds take?');
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('text/event-stream');
     const events = parseSse(res.text);
-    expect(events.map((e) => e.event)).toEqual(['sources', 'token', 'token', 'done']);
-    expect(events[0]!.data).toEqual([
+    expect(events.map((e) => e.event)).toEqual(['meta', 'sources', 'token', 'token', 'done']);
+    expect(events[0]!.data).toEqual({
+      conversationId: expect.any(String),
+      rewrittenQuestion: null,
+    });
+    expect(events[1]!.data).toEqual([
       {
         chunkId: expect.any(String),
         page: 2,
@@ -110,10 +114,12 @@ describe('POST /documents/:id/ask', () => {
         score: expect.closeTo(0.6, 3),
       },
     ]);
-    expect(events[3]!.data).toEqual({
+    expect(events[4]!.data).toEqual({
       answer: 'Refunds take 30 days [1].',
       usage: { inputTokens: 50, outputTokens: 8 },
       latencyMs: expect.any(Number),
+      toolCalls: [],
+      steps: 1,
     });
   });
 
@@ -126,9 +132,9 @@ describe('POST /documents/:id/ask', () => {
     );
 
     const events = parseSse(res.text);
-    expect(events.map((e) => e.event)).toEqual(['sources', 'token', 'done']);
-    expect(events[0]!.data).toEqual([]);
-    expect(events[2]!.data.answer).toBe(NOT_FOUND_ANSWER);
+    expect(events.map((e) => e.event)).toEqual(['meta', 'sources', 'token', 'done']);
+    expect(events[1]!.data).toEqual([]);
+    expect(events[3]!.data.answer).toBe(NOT_FOUND_ANSWER);
     expect(stream).not.toHaveBeenCalled();
   });
 
@@ -141,8 +147,8 @@ describe('POST /documents/:id/ask', () => {
     };
     const events = parseSse((await ask(appWith({ llm: broken }), ids.ready!, 'Refunds?')).text);
 
-    expect(events.map((e) => e.event)).toEqual(['sources', 'token', 'error']);
-    expect(events[2]!.data).toEqual({ code: 'ANSWER_FAILED', message: expect.any(String) });
+    expect(events.map((e) => e.event)).toEqual(['meta', 'sources', 'token', 'error']);
+    expect(events[3]!.data).toEqual({ code: 'ANSWER_FAILED', message: expect.any(String) });
   });
 
   it.each([
