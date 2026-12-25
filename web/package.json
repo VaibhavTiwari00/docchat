@@ -17,7 +17,8 @@
     "test": "vitest run",
     "shots": "node scripts/screenshots.mjs",
     "check:design": "node scripts/check-design.mjs",
-    "check:contrast": "node scripts/check-contrast.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "qa": "node scripts/qa.mjs"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
