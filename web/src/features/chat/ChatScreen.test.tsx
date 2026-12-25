@@ -164,7 +164,7 @@ describe('ChatScreen', () => {
     );
   });
 
-  it('answers in agent mode with live steps, then shows how in "How I got this"', async () => {
+  it('answers in agent mode with live steps, then shows how in "How this was answered"', async () => {
     const { user, input, asks } = await setup();
     await user.click(screen.getByRole('button', { name: 'Answer mode: Simple' }));
     await user.click(screen.getByRole('radio', { name: 'Agent' }));
@@ -172,18 +172,16 @@ describe('ChatScreen', () => {
 
     await user.type(input, 'Hotel limit for 3 nights?{Enter}');
     const turn = await screen.findByRole('article');
-    expect(
-      await within(turn).findByText('Searching for “Hotel limit for 3 nights”…'),
-    ).toBeVisible();
-    expect(await within(turn).findByText('Reading page 7…')).toBeVisible();
-    expect(screen.getByText('Reading page 7…', { selector: '[aria-live]' })).toBeInTheDocument();
+    expect(await within(turn).findByText('Searching for “Hotel limit for 3 nights”')).toBeVisible();
+    expect(await within(turn).findByText('Reading page 7')).toBeVisible();
+    expect(screen.getByText('Reading page 7', { selector: '[aria-live]' })).toBeInTheDocument();
     expect(within(turn).getByText('Searched for “Hotel limit for 3 nights”')).toBeVisible();
 
     await answered();
     expect(within(turn).queryByRole('list', { name: 'Agent steps' })).not.toBeInTheDocument();
     const readPage = within(turn).getByText('Read page 7');
     expect(readPage).not.toBeVisible();
-    await user.click(within(turn).getByText('How I got this'));
+    await user.click(within(turn).getByText('How this was answered'));
     expect(readPage).toBeVisible();
     expect(readPage.closest('li')).toHaveTextContent('Read page 7 260 ms');
     expect(within(turn).getByText('Calculated 4500 * 3')).toBeVisible();
@@ -198,10 +196,10 @@ describe('ChatScreen', () => {
     await user.type(input, `${HOTEL}{Enter}`);
     await answered();
     const simple = screen.getByRole('article');
-    await user.click(within(simple).getByText('How I got this'));
+    await user.click(within(simple).getByText('How this was answered'));
     expect(within(simple).getByText('One search, 1 passage')).toBeVisible();
     expect(within(simple).getByText('Tokens').nextSibling).toHaveTextContent(
-      /^[\d,]+ in · \d+ out$/,
+      /^[\d,]+ in, \d+ out$/,
     );
 
     await user.click(screen.getByRole('button', { name: 'New chat' }));
@@ -210,7 +208,7 @@ describe('ChatScreen', () => {
     await user.type(input, 'Hotel stays, toolfail{Enter}');
     await answered();
     const agent = screen.getByRole('article');
-    await user.click(within(agent).getByText('How I got this'));
+    await user.click(within(agent).getByText('How this was answered'));
     expect(within(agent).getByText('Read page 99').closest('li')).toHaveTextContent(
       'Read page 99 failed',
     );
@@ -234,7 +232,7 @@ describe('ChatScreen after a refresh', () => {
     const turn = await screen.findByRole('article');
     expect(within(turn).getByRole('heading', { level: 2 })).toHaveTextContent(HOTEL);
     expect(within(turn).getByText('Rs 4,500 per night', { selector: 'strong' })).toBeVisible();
-    expect(within(turn).queryByText('How I got this')).not.toBeInTheDocument();
+    expect(within(turn).queryByText('How this was answered')).not.toBeInTheDocument();
     expect(
       screen.getByText('Your earlier chat is back.', { selector: '[aria-live]' }),
     ).toBeInTheDocument();

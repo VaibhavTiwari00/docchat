@@ -1,4 +1,5 @@
 import type { DoneData, ToolInput } from '../../api/types';
+import { disclosure as copy } from '../../copy';
 import type { ToolActivity, Turn } from './chatReducer';
 
 /** Tool inputs are written by the model and can run long: lines show about this much. */
@@ -32,8 +33,8 @@ function pageInput(input: ToolInput | undefined): number | undefined {
 }
 
 /**
- * Words for one tool call: present tense while it runs ("Reading page 7…"), past tense once
- * it has finished ("Read page 7"). The names are the API's own tools. Inputs the server did
+ * Words for one tool call: present tense while it runs ("Reading page 7"), past tense once
+ * it has finished ("Read page 7"). The words live in copy.disclosure. The names are the API's own tools. Inputs the server did
  * not send fall back to plain words, and a tool this app does not know still gets a line.
  * The result is shown as text, never as markup, because the model wrote the input.
  */
@@ -41,27 +42,27 @@ export function toolLabel(tool: Pick<ToolActivity, 'name' | 'input'>, finished: 
   switch (tool.name) {
     case 'search_document': {
       const query = textInput(tool.input, 'query');
-      if (finished) return query ? `Searched for “${query}”` : 'Searched the document';
-      return query ? `Searching for “${query}”…` : 'Searching the document…';
+      if (finished) return query ? copy.searchedFor(query) : copy.searchedDocument;
+      return query ? copy.searchingFor(query) : copy.searchingDocument;
     }
     case 'get_page': {
       const page = pageInput(tool.input);
-      if (finished) return page ? `Read page ${page}` : 'Read a page';
-      return page ? `Reading page ${page}…` : 'Reading a page…';
+      if (finished) return page ? copy.readPage(page) : copy.readAPage;
+      return page ? copy.readingPage(page) : copy.readingAPage;
     }
     case 'calculate': {
       const expression = textInput(tool.input, 'expression');
-      if (finished) return expression ? `Calculated ${expression}` : 'Calculated';
-      return 'Calculating…';
+      if (finished) return expression ? copy.calculated(expression) : copy.calculatedPlain;
+      return copy.calculating;
     }
     default: {
-      const name = clip(tool.name, 40) || 'a tool';
-      return finished ? `Used ${name}` : `Using ${name}…`;
+      const name = clip(tool.name, 40) || copy.aTool;
+      return finished ? copy.used(name) : copy.using(name);
     }
   }
 }
 
-/** One line of "How I got this". */
+/** One line of "How this was answered". */
 export interface Step {
   label: string;
   ms?: number;
@@ -101,8 +102,8 @@ export function searchedFor(turn: Pick<Turn, 'question' | 'rewrittenQuestion'>):
  */
 export function progressAnnouncement(turn: Turn): string {
   const latest = turn.tools.at(-1);
-  if (!latest) return 'Answering…';
+  if (!latest) return copy.answering;
   const running = turn.tools.findLast((tool) => tool.status === 'running');
   if (running) return toolLabel(running, false);
-  return turn.answer ? 'Writing the answer…' : toolLabel(latest, false);
+  return turn.answer ? copy.writing : toolLabel(latest, false);
 }

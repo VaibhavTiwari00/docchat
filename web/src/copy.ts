@@ -63,9 +63,43 @@ export const sources = {
   toggle: (count: number) => `Sources (${count})`,
 };
 
-/** The "How this was answered" disclosure under each answer. */
+/**
+ * The "How this was answered" disclosure under each answer, and the live status phrases
+ * shown and announced while an answer is on its way. Status phrases are plain statements:
+ * no trailing ellipsis.
+ */
 export const disclosure = {
   summary: 'How this was answered',
+  // Live status, present tense.
+  answering: 'Answering',
+  writing: 'Writing the answer',
+  searchingFor: (query: string) => `Searching for “${query}”`,
+  searchingDocument: 'Searching the document',
+  readingPage: (page: number) => `Reading page ${page}`,
+  readingAPage: 'Reading a page',
+  calculating: 'Calculating',
+  using: (name: string) => `Using ${name}`,
+  // Finished steps, past tense.
+  searchedFor: (query: string) => `Searched for “${query}”`,
+  searchedDocument: 'Searched the document',
+  readPage: (page: number) => `Read page ${page}`,
+  readAPage: 'Read a page',
+  calculated: (expression: string) => `Calculated ${expression}`,
+  calculatedPlain: 'Calculated',
+  used: (name: string) => `Used ${name}`,
+  aTool: 'a tool',
+  failed: 'failed',
+  liveSteps: 'Agent steps',
+  noTool: 'Answered without using a tool.',
+  oneSearch: (count: string, passages: number) =>
+    passages === 0
+      ? 'One search, no passages found'
+      : `One search, ${count} ${passages === 1 ? 'passage' : 'passages'}`,
+  // Meta under the steps.
+  steps: 'Steps',
+  time: 'Time',
+  tokens: 'Tokens',
+  tokenUsage: (input: string, output: string) => `${input} in, ${output} out`,
 };
 
 /** Error messages: what happened, then what to do. */
