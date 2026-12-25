@@ -1,107 +1,164 @@
+/* The same column as the upload screen: title, then the page with the status beside it. */
 .screen {
-  max-width: 42rem;
-  padding-block: var(--space-8) var(--space-9);
+  padding: var(--space-6) var(--space-4) var(--space-7);
 }
 
-.kicker {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.kickerFailed {
-  color: var(--color-danger);
+@media (min-width: 700px) {
+  .screen {
+    padding: var(--space-7) var(--space-6);
+  }
 }
 
 .title {
-  margin-top: var(--space-3);
-  font-size: var(--text-2xl);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-display);
-}
-
-.file {
-  margin-top: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
+  font: var(--type-title);
+  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
-/* A page being read: a highlighter passes over its lines one after another. */
-.page {
+.layout {
   display: grid;
+  justify-items: start;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+@media (min-width: 700px) {
+  .layout {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 22rem);
+    align-items: start;
+    gap: var(--space-6);
+  }
+}
+
+/* A portrait page (1:1.414) with eight grey text lines in two paragraphs. */
+.page {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  max-width: 30rem;
-  margin-block: var(--space-6);
-  padding: var(--space-5);
-  border: var(--border-thin) solid var(--color-line);
-  background-color: var(--color-paper-raised);
-  box-shadow: var(--shadow-raised);
+  width: 100%;
+  max-width: 20rem;
+  aspect-ratio: 1 / 1.414;
+  padding: var(--space-6) var(--space-5);
+  border: var(--line-hairline) solid var(--color-border);
+  border-radius: var(--radius-none);
+  background-color: var(--color-surface-raised);
 }
 
 .line {
   position: relative;
   display: block;
-  width: var(--w);
-  height: 0.6rem;
-  overflow: hidden;
-  background-color: var(--color-paper-sunken);
+  height: var(--space-2);
+  background-color: var(--color-border);
 }
 
+.line:nth-child(1) {
+  width: 92%;
+}
+.line:nth-child(2) {
+  width: 100%;
+}
+.line:nth-child(3) {
+  width: 96%;
+}
+.line:nth-child(4) {
+  width: 58%;
+}
+.line:nth-child(5) {
+  width: 100%;
+  margin-top: var(--space-4);
+}
+.line:nth-child(6) {
+  width: 94%;
+}
+.line:nth-child(7) {
+  width: 98%;
+}
+.line:nth-child(8) {
+  width: 40%;
+}
+
+/* The highlight: a marker stroke over one line. Each line shows it for one eighth of the
+   sweep, in turn from the top, so it steps down the page one line at a time. */
 .line::after {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--space-1)) 0;
   background-color: var(--color-highlight);
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: sweep calc(var(--duration-loop) * 3) var(--ease-out) infinite;
-  animation-delay: calc(var(--i) * var(--duration-loop) / 4);
+  opacity: 0;
 }
 
-@keyframes sweep {
+.reading .line::after {
+  animation: mark var(--duration-reading) step-end infinite;
+}
+
+.reading .line:nth-child(2)::after {
+  animation-delay: calc(var(--duration-reading) * 1 / 8);
+}
+.reading .line:nth-child(3)::after {
+  animation-delay: calc(var(--duration-reading) * 2 / 8);
+}
+.reading .line:nth-child(4)::after {
+  animation-delay: calc(var(--duration-reading) * 3 / 8);
+}
+.reading .line:nth-child(5)::after {
+  animation-delay: calc(var(--duration-reading) * 4 / 8);
+}
+.reading .line:nth-child(6)::after {
+  animation-delay: calc(var(--duration-reading) * 5 / 8);
+}
+.reading .line:nth-child(7)::after {
+  animation-delay: calc(var(--duration-reading) * 6 / 8);
+}
+.reading .line:nth-child(8)::after {
+  animation-delay: calc(var(--duration-reading) * 7 / 8);
+}
+
+@keyframes mark {
   0% {
-    transform: scaleX(0);
     opacity: 1;
   }
-  35%,
-  75% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
+  12.5%,
   100% {
-    transform: scaleX(1);
     opacity: 0;
   }
 }
 
+/* Less motion: the highlight stays still on one line. */
 @media (prefers-reduced-motion: reduce) {
-  .line::after {
+  .reading .line::after {
     animation: none;
+  }
+  .reading .line:nth-child(3)::after {
+    opacity: 1;
   }
 }
 
-.status {
-  color: var(--color-ink-muted);
+.text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
 }
 
-.warning {
-  color: var(--color-warning);
+.status {
+  max-width: var(--measure-answer);
+  font: var(--type-answer);
+  color: var(--color-text);
+}
+
+.elapsed {
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
 }
 
 .error {
-  margin-top: var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border-left: var(--border-strong) solid var(--color-danger);
-  background-color: var(--color-danger-surface);
+  font: var(--type-ui);
+  color: var(--color-danger);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin-top: var(--space-3);
 }

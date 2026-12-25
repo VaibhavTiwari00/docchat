@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiContext } from '../../api/apiContext';
 import { createApi } from '../../api/client';
 import { createMockFetch } from '../../api/mock/mockFetch';
+import { processing } from '../../copy';
 import { ProcessingScreen } from './ProcessingScreen';
 
 async function setup(filename: string, onRetry?: () => void) {
@@ -32,7 +33,8 @@ async function setup(filename: string, onRetry?: () => void) {
 describe('ProcessingScreen', () => {
   it('says it is reading, then hands over the ready document', async () => {
     const { onReady } = await setup('notes.txt');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Reading your document…');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('notes.txt');
+    expect(screen.getByRole('status')).toHaveTextContent(processing.status);
     await waitFor(() =>
       expect(onReady).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'ready', page_count: 1 }),
@@ -56,5 +58,14 @@ describe('ProcessingScreen', () => {
       'This document is no longer available. Upload it again.',
     );
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.getByText(processing.failed)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change document' })).toBeInTheDocument();
+  });
+
+  it('draws the page being read without inline styles and hides it from screen readers', async () => {
+    await setup('notes.txt');
+    const page = document.querySelector('[aria-hidden="true"]');
+    expect(page?.children).toHaveLength(8);
+    expect(document.querySelector('section [style]')).toBeNull();
   });
 });
