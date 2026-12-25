@@ -157,7 +157,9 @@ export async function* answerQuestion(
   });
   // The rewritten question is only for the search; the model answers the user's own words.
   // Agent mode starts with the same search, so it is never worse at finding the text.
+  const searchStarted = Date.now();
   const chunks = await retrieveChunks(deps, documentId, rewrite.question);
+  const searchMs = Date.now() - searchStarted;
   // Created only now, so a request that failed above leaves no empty conversation behind.
   const conversationId = input.conversationId ?? (await createConversation(deps.db, documentId));
 
@@ -166,30 +168,33 @@ export async function* answerQuestion(
     data: { conversationId, rewrittenQuestion: rewrite.rewritten ? rewrite.question : null },
   };
   const sources = new SourceList();
-  yield { event: 'sources', data: sources.add(chunks).added };
 
-  const result: AnswerResult =
-    mode === 'agent'
-      ? yield* runAgent(
-          {
-            llm: deps.llm,
-            db: deps.db,
-            logger,
-            retrieval: deps,
-            maxSteps: deps.agentMaxSteps ?? 5,
-            toolTimeoutMs: deps.toolTimeoutMs,
-            tools: deps.tools,
-          },
-          {
-            documentId,
-            question: input.question,
-            history,
-            firstSearch: { query: rewrite.question, chunks },
-            sources,
-          },
-          signal,
-        )
-      : yield* answerSimply(deps.llm, input.question, chunks, history, signal);
+  let result: AnswerResult;
+  if (mode === 'agent') {
+    // runAgent reports the first search as its first tool call and sends its sources.
+    result = yield* runAgent(
+      {
+        llm: deps.llm,
+        db: deps.db,
+        logger,
+        retrieval: deps,
+        maxSteps: deps.agentMaxSteps ?? 5,
+        toolTimeoutMs: deps.toolTimeoutMs,
+        tools: deps.tools,
+      },
+      {
+        documentId,
+        question: input.question,
+        history,
+        firstSearch: { query: rewrite.question, chunks, ms: searchMs },
+        sources,
+      },
+      signal,
+    );
+  } else {
+    yield { event: 'sources', data: sources.add(chunks).added };
+    result = yield* answerSimply(deps.llm, input.question, chunks, history, signal);
+  }
 
   // The client left before the end: it never got the whole answer, so nothing is saved.
   if (signal?.aborted) return;

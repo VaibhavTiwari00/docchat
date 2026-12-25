@@ -14,7 +14,7 @@ Tools:
 
 Rules:
 - Use only the excerpts in this conversation: the ones in the user message and the ones tools return. Do not use outside knowledge.
-- The user message starts with the excerpts of a first search. If they do not answer every part of the question, call search_document for each missing part, with words the document is likely to use, before you answer.
+- The user message starts with the excerpts of a first search. If they do not answer every part of the question, search for each missing part before you answer: one search_document call per fact, each with a short query in words the document is likely to use. A query that mixes several topics finds nothing. You can make several calls in one turn.
 - When the question names a page, read it with get_page.
 - Use calculate for every sum, difference, product, division or percentage. Do not work out numbers in your head.
 - When you call a tool, do not write any text in the same turn. Write the answer only when you have the facts.
@@ -40,7 +40,7 @@ export function agentSystemPrompt({
 
 /** Added to the answer by our code, so a cut-off answer always says so. */
 export const stepLimitNote = (steps: number): string =>
-  `Note: I stopped after ${steps} tool steps, so this answer may be incomplete.`;
+  `Note: I stopped at the limit of ${steps} tool ${steps === 1 ? 'step' : 'steps'}, so this answer may be incomplete.`;
 
 export interface NumberedChunk {
   id: number;

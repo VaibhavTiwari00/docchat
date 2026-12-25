@@ -106,9 +106,12 @@ describe('agent mode', () => {
     const { res, events } = await askAgent(app, { question: 'What is the hotel cap and more?' });
 
     expect(res.status).toBe(200);
+    // The first search (by our code) and the model's search, each inside its tool events.
     expect(events.map((e) => e.event)).toEqual([
       'meta',
+      'tool',
       'sources',
+      'tool',
       'tool',
       'sources',
       'tool',
@@ -116,29 +119,29 @@ describe('agent mode', () => {
       'token',
       'done',
     ]);
-    // The first search used the question; the tool's search found the second source.
-    expect(events[1]!.data).toEqual([
-      { chunkId: expect.any(String), page: 5, snippet: HOTEL, score: expect.closeTo(1, 5) },
+    expect(ofType(events, 'tool')).toEqual([
+      {
+        name: 'search_document',
+        status: 'started',
+        input: { query: 'What is the hotel cap and more?' },
+      },
+      { name: 'search_document', status: 'finished', ms: expect.any(Number), ok: true },
+      { name: 'search_document', status: 'started', input: { query: 'meal allowance' } },
+      { name: 'search_document', status: 'finished', ms: expect.any(Number), ok: true },
     ]);
-    expect(events[2]!.data).toEqual({
-      name: 'search_document',
-      status: 'started',
-      input: { query: 'meal allowance' },
-    });
-    expect(events[3]!.data).toEqual([
-      { chunkId: expect.any(String), page: 6, snippet: MEALS, score: expect.closeTo(1, 5) },
+    // The first search used the question; the model's search found the second source.
+    expect(ofType(events, 'sources')).toEqual([
+      [{ chunkId: expect.any(String), page: 5, snippet: HOTEL, score: expect.closeTo(1, 5) }],
+      [{ chunkId: expect.any(String), page: 6, snippet: MEALS, score: expect.closeTo(1, 5) }],
     ]);
-    expect(events[4]!.data).toEqual({
-      name: 'search_document',
-      status: 'finished',
-      ms: expect.any(Number),
-      ok: true,
-    });
     expect(events.at(-1)!.data).toEqual({
       answer: 'Hotels Rs 4,500 [1], meals Rs 900 [2].',
       usage: { inputTokens: 200, outputTokens: 20 },
       latencyMs: expect.any(Number),
-      toolCalls: [{ name: 'search_document', ms: expect.any(Number) }],
+      toolCalls: [
+        { name: 'search_document', ms: expect.any(Number) },
+        { name: 'search_document', ms: expect.any(Number) },
+      ],
       steps: 2,
     });
 
@@ -180,7 +183,23 @@ describe('agent mode', () => {
     const stored = await request(app).get(
       `/documents/${documentId}/conversations/${conversationId}`,
     );
-    expect(stored.body.messages[1].sources).toEqual([...events[1]!.data, ...events[3]!.data]);
+    expect(stored.body.messages[1].sources).toEqual(ofType(events, 'sources').flat());
+  });
+
+  it('lets the model search again with other words when the first search finds nothing', async () => {
+    const { llm, prompts } = scriptedLlm([
+      { toolCalls: [{ name: 'search_document', input: { query: 'hotel cap per night' } }] },
+      { text: 'Rs 4,500 per night [1].' },
+    ]);
+
+    const { events } = await askAgent(appWith({ llm }), { question: 'Where can I sleep?' });
+
+    // Simple mode would answer "not found" here without asking the model.
+    expect(ofType(events, 'sources').map((list) => list.length)).toEqual([0, 1]);
+    expect(String((prompts[0]!.messages.at(-1) as { content: string }).content)).toContain(
+      'No excerpts matched.',
+    );
+    expect(events.at(-1)!.data).toMatchObject({ answer: 'Rs 4,500 per night [1].', steps: 2 });
   });
 
   it('runs several tool calls in a row, in order, with a finished event for each start', async () => {
@@ -198,6 +217,8 @@ describe('agent mode', () => {
     const { events } = await askAgent(appWith({ llm }), { question: 'Hotel cap plus meals?' });
 
     expect(ofType(events, 'tool')).toEqual([
+      { name: 'search_document', status: 'started', input: { query: 'Hotel cap plus meals?' } },
+      { name: 'search_document', status: 'finished', ms: expect.any(Number), ok: true },
       { name: 'search_document', status: 'started', input: { query: 'meal allowance' } },
       { name: 'search_document', status: 'finished', ms: expect.any(Number), ok: true },
       { name: 'get_page', status: 'started', input: { page: 8 } },
@@ -211,6 +232,7 @@ describe('agent mode', () => {
     ).toEqual([[5], [6], [8, 8]]);
     const done = events.at(-1)!.data;
     expect(done.toolCalls.map((c: { name: string }) => c.name)).toEqual([
+      'search_document',
       'search_document',
       'get_page',
       'calculate',
@@ -235,7 +257,8 @@ describe('agent mode', () => {
     const { events } = await askAgent(appWith({ llm }), { question: 'How many in a test cell?' });
 
     const finished = ofType(events, 'tool').filter((t) => t.status === 'finished');
-    expect(finished.map((t) => t.ok)).toEqual([false, true]);
+    // The first search, the failed page, then the page that exists.
+    expect(finished.map((t) => t.ok)).toEqual([true, false, true]);
     expect(toolMessage(prompts[1]!.messages).results).toEqual([
       {
         callId: 'call_1_0',
@@ -255,7 +278,7 @@ describe('agent mode', () => {
 
     const { events } = await askAgent(appWith({ llm }), { question: 'Hotel cap?' });
 
-    expect(ofType(events, 'tool')).toEqual([
+    expect(ofType(events, 'tool').slice(2)).toEqual([
       { name: 'search_document', status: 'started' },
       { name: 'search_document', status: 'finished', ms: expect.any(Number), ok: false },
     ]);
@@ -274,7 +297,7 @@ describe('agent mode', () => {
     const { res, events } = await askAgent(appWith({ llm }), { question: 'Delete it all?' });
 
     expect(res.status).toBe(200);
-    expect(ofType(events, 'tool')).toEqual([
+    expect(ofType(events, 'tool').slice(2)).toEqual([
       { name: 'delete_document', status: 'started' },
       { name: 'delete_document', status: 'finished', ms: expect.any(Number), ok: false },
     ]);
@@ -283,6 +306,7 @@ describe('agent mode', () => {
       content: expect.stringContaining('There is no tool called "delete_document"'),
     });
     expect(events.at(-1)!.data.toolCalls).toEqual([
+      { name: 'search_document', ms: expect.any(Number) },
       { name: 'delete_document', ms: expect.any(Number) },
     ]);
   });
@@ -307,7 +331,8 @@ describe('agent mode', () => {
         .join(''),
     ).toBe(answer);
     expect(events.at(-1)!.data).toMatchObject({ answer, steps: 3 });
-    expect(events.at(-1)!.data.toolCalls).toHaveLength(2);
+    // The first search and one calculation per step with tools.
+    expect(events.at(-1)!.data.toolCalls).toHaveLength(3);
   });
 
   it('stops a tool that takes too long and tells the model', async () => {
@@ -370,7 +395,12 @@ describe('agent mode', () => {
       rewrittenQuestion: 'What is the daily meal allowance?',
     });
     expect(embed).toHaveBeenCalledWith(['What is the daily meal allowance?'], 'query');
-    expect(second.events[1]!.data.map((s: { page: number }) => s.page)).toEqual([6]);
+    expect(ofType(second.events, 'tool')[0]).toEqual({
+      name: 'search_document',
+      status: 'started',
+      input: { query: 'What is the daily meal allowance?' },
+    });
+    expect(ofType(second.events, 'sources')[0].map((s: { page: number }) => s.page)).toEqual([6]);
     const messages = prompts[1]!.messages;
     expect(messages.slice(0, 2)).toEqual([
       { role: 'user', content: 'What is the hotel cap?' },

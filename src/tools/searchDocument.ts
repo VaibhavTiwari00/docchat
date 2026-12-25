@@ -5,7 +5,7 @@ import { defineTool } from './types.js';
 export const searchDocument = defineTool({
   name: 'search_document',
   description:
-    'Searches the document for the passages closest in meaning to the query and returns them as numbered excerpts with their page. Search once per topic, using words the document is likely to contain.',
+    'Searches the document for the passages closest in meaning to the query and returns them as numbered excerpts with their page. Use a short query about one topic, in words the document is likely to contain; to look up two topics, call it twice.',
   inputSchema: z.object({
     query: z
       .string()
@@ -26,7 +26,7 @@ export const searchDocument = defineTool({
     const chunks = await retrieveChunks(retrieval, ctx.documentId, query);
     if (chunks.length === 0) {
       return {
-        text: 'No excerpts matched this query. Try other words, or read a page with get_page.',
+        text: 'No excerpts matched this query. Search for one topic at a time with a short query, or read a page with get_page.',
       };
     }
     return { chunks };

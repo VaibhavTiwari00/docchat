@@ -16,6 +16,7 @@ import {
   buildAgentQuestion,
   formatToolResult,
   stepLimitNote,
+  type NumberedChunk,
 } from '../prompts/agent.js';
 import { historyMessages, type ChatMessage } from '../prompts/answer.js';
 import {
@@ -25,6 +26,7 @@ import {
   ToolError,
   type Tool,
 } from '../tools/index.js';
+import { searchDocument } from '../tools/searchDocument.js';
 import type { RetrievedChunk, RetrieveDeps } from './retrieve.service.js';
 import type { Source, SourceList } from './sources.js';
 
@@ -48,9 +50,9 @@ export interface AgentInput {
   /** The user's own words; they go to the model. */
   question: string;
   history: ChatMessage[];
-  /** The first search, done before the loop with the rewritten question. */
-  firstSearch: { query: string; chunks: RetrievedChunk[] };
-  /** Already holds the first search's sources, numbered 1, 2, 3... */
+  /** The first search, done by our code with the rewritten question before the stream. */
+  firstSearch: { query: string; chunks: RetrievedChunk[]; ms: number };
+  /** Numbers every source of the answer; the first search's are 1, 2, 3... */
   sources: SourceList;
 }
 
@@ -208,6 +210,30 @@ async function* runToolCall(
 }
 
 /**
+ * The first search ran before the stream started: meta must come first, and a search that
+ * fails must leave no empty conversation behind. It is reported now as the agent's first
+ * search_document call, with its real duration, so the client sees every search.
+ */
+function* reportFirstSearch(
+  deps: AgentDeps,
+  input: AgentInput,
+): Generator<AgentEvent, { numbered: NumberedChunk[]; record: ToolCallRecord }> {
+  const { query, chunks, ms } = input.firstSearch;
+  const name = searchDocument.name;
+  yield { event: 'tool', data: { name, status: 'started', input: { query } } };
+  const { ids, added } = input.sources.add(chunks);
+  // Sent even when nothing matched, as in simple mode: the client always gets a list.
+  yield { event: 'sources', data: added };
+  yield { event: 'tool', data: { name, status: 'finished', ms, ok: true } };
+  const inputBytes = JSON.stringify({ query }).length;
+  deps.logger.info({ tool: name, inputBytes, ms, ok: true, firstSearch: true }, 'tool call');
+  return {
+    numbered: chunks.map((chunk, i) => ({ ...chunk, id: ids[i]! })),
+    record: { name, ms },
+  };
+}
+
+/**
  * An agent loop: the model sees the tools and either answers or asks for tool calls. Our
  * code checks each call, runs it and sends the result back, and the model goes on until
  * it answers. Every call costs time and tokens, and a confused model could ask for tools
@@ -223,20 +249,19 @@ export async function* runAgent(
   const { llm } = deps;
   if (!llm.streamWithTools) throw new LlmError('This LLM client does not support tools');
 
-  const firstIds = input.sources.add(input.firstSearch.chunks).ids;
-  const firstChunks = input.firstSearch.chunks.map((chunk, i) => ({ ...chunk, id: firstIds[i]! }));
+  const first = yield* reportFirstSearch(deps, input);
   const messages: ToolMessage[] = [
     ...historyMessages(input.history),
     {
       role: 'user',
-      content: buildAgentQuestion(input.question, input.firstSearch.query, firstChunks),
+      content: buildAgentQuestion(input.question, input.firstSearch.query, first.numbered),
     },
   ];
   const definitions = toToolDefinitions(deps.tools ?? defaultTools);
 
   let answer = '';
   let usage: Usage = { inputTokens: 0, outputTokens: 0 };
-  const toolCalls: ToolCallRecord[] = [];
+  const toolCalls: ToolCallRecord[] = [first.record];
 
   for (let step = 1; ; step++) {
     const limitReached = step > deps.maxSteps;
