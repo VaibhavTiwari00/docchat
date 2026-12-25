@@ -59,6 +59,31 @@ describe('config', () => {
     });
   });
 
+  it('uses the Part 6 defaults when those variables are missing', async () => {
+    const { config } = await loadWith(validEnv);
+
+    expect(config).toMatchObject({
+      HISTORY_MESSAGES: 6,
+      HISTORY_MAX_TOKENS: 1000,
+      REWRITE_MODEL: 'some-model',
+    });
+  });
+
+  it('reads the Part 6 variables when they are set', async () => {
+    const { config } = await loadWith({
+      ...validEnv,
+      HISTORY_MESSAGES: '0',
+      HISTORY_MAX_TOKENS: '2000',
+      REWRITE_MODEL: 'cheap-model',
+    });
+
+    expect(config).toMatchObject({
+      HISTORY_MESSAGES: 0,
+      HISTORY_MAX_TOKENS: 2000,
+      REWRITE_MODEL: 'cheap-model',
+    });
+  });
+
   it('exits with code 1 and names the missing variable', async () => {
     const { exit, errors } = await loadWith({ ...validEnv, LLM_MODEL: undefined });
 
@@ -78,6 +103,8 @@ describe('config', () => {
     ['an empty number', { TOP_K: '' }, 'TOP_K'],
     ['a similarity above 1', { MIN_SIMILARITY: '1.5' }, 'MIN_SIMILARITY'],
     ['an origin that is not a URL', { CORS_ORIGINS: 'not a url' }, 'CORS_ORIGINS'],
+    ['a negative history size', { HISTORY_MESSAGES: '-1' }, 'HISTORY_MESSAGES'],
+    ['a tiny history budget', { HISTORY_MAX_TOKENS: '10' }, 'HISTORY_MAX_TOKENS'],
   ])('rejects %s', async (_name, override, variable) => {
     const { exit, errors } = await loadWith({ ...validEnv, ...override });
 

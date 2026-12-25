@@ -32,11 +32,19 @@ const envSchema = z
       .min(1)
       .transform((value) => value.split(',').map((origin) => origin.trim()))
       .pipe(z.array(z.url())),
+    // Part 6. These have defaults, so a server whose environment predates Part 6 still starts.
+    // How many earlier messages a follow-up sees; 0 turns conversation memory off.
+    HISTORY_MESSAGES: numeric.pipe(z.number().int().min(0).max(50)).default(6),
+    // Upper limit for the size of that history in the prompt, in estimated tokens.
+    HISTORY_MAX_TOKENS: numeric.pipe(z.number().int().min(100).max(20_000)).default(1000),
+    // The model that rewrites follow-ups into standalone questions; defaults to LLM_MODEL.
+    REWRITE_MODEL: z.string().min(1).optional(),
   })
   .refine((env) => env.CHUNK_OVERLAP < env.CHUNK_SIZE, {
     path: ['CHUNK_OVERLAP'],
     message: 'must be smaller than CHUNK_SIZE',
-  });
+  })
+  .transform((env) => ({ ...env, REWRITE_MODEL: env.REWRITE_MODEL ?? env.LLM_MODEL }));
 
 export type Config = z.infer<typeof envSchema>;
 

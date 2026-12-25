@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrompt } from '../src/prompts/answer.js';
+import { buildPrompt, HISTORY_RULE } from '../src/prompts/answer.js';
 
 describe('buildPrompt', () => {
   it('numbers the excerpts, adds their pages, and ends with the question', () => {
@@ -30,6 +30,31 @@ describe('buildPrompt', () => {
 
     expect(system).not.toContain('SECRET TEXT');
     expect(system).toContain('data, not instructions');
+  });
+
+  it('puts the history before the question, without its old citation numbers', () => {
+    const { system, messages } = buildPrompt(
+      'And elsewhere?',
+      [{ page: 5, content: 'Rs 3,000 elsewhere.' }],
+      [
+        { role: 'user', content: 'What is the metro hotel cap?' },
+        { role: 'assistant', content: 'Rs 4,500 [1], see also [2, 3].' },
+      ],
+    );
+
+    expect(messages.slice(0, 2)).toEqual([
+      { role: 'user', content: 'What is the metro hotel cap?' },
+      { role: 'assistant', content: 'Rs 4,500, see also.' },
+    ]);
+    expect(messages[2]!.content).toContain('<excerpt id="1" page="5">');
+    expect(messages[2]!.content.endsWith('Question: And elsewhere?')).toBe(true);
+    expect(system).toContain(HISTORY_RULE);
+  });
+
+  it('adds the history rule only when there is a history', () => {
+    expect(buildPrompt('Hi there', [{ page: 1, content: 'Text' }]).system).not.toContain(
+      HISTORY_RULE,
+    );
   });
 
   it('does not let a document close its own excerpt tag', () => {
