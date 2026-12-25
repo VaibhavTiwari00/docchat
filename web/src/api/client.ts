@@ -4,10 +4,12 @@ import { ApiError, isAbortError } from './errors';
 import type { Transport } from './transport';
 import {
   apiErrorBodySchema,
+  conversationSchema,
   documentInfoSchema,
   uploadedDocumentSchema,
   type AskEvent,
   type AskRequest,
+  type Conversation,
   type DocumentInfo,
   type UploadedDocument,
 } from './types';
@@ -75,6 +77,17 @@ export function createApi(transport: Transport) {
       });
       if (!res.body) throw new ApiError(res.status, 'BAD_RESPONSE', 'The answer stream is missing');
       yield* readAskEvents(res.body);
+    },
+
+    /** GET /documents/:id/conversations/:conversationId: the saved messages, oldest first. */
+    async getConversation(
+      documentId: string,
+      conversationId: string,
+      signal?: AbortSignal,
+    ): Promise<Conversation> {
+      const path = `/documents/${encodeURIComponent(documentId)}/conversations/${encodeURIComponent(conversationId)}`;
+      const res = await request(path, { signal, cache: 'no-store' });
+      return readJson(res, conversationSchema);
     },
   };
 }

@@ -49,6 +49,9 @@ out entirely. Fake documents and conversations are kept in `sessionStorage`, so 
 them. Every document answers from a fictional employee handbook: ask about leave, hotel limits,
 core hours, the handbook version or a lost laptop.
 
+In Agent mode (the **Mode** button next to Ask) every answer first calls `search_document`, then
+`get_page` for the best page, with the real API's tool names, inputs, durations and outcomes.
+
 Magic words lead to the unhappy paths:
 
 | Where      | Word                   | Result                                                                         |
@@ -56,15 +59,21 @@ Magic words lead to the unhappy paths:
 | File name  | `fail`                 | Processing ends as failed                                                      |
 | File name  | `ratelimit`            | 429, rate limited                                                              |
 | Question   | `unknown`              | "I couldn't find this in the document." with no sources                        |
-| Question   | `slow`                 | Slow search and slow tokens, to try Stop                                       |
+| Question   | `slow`                 | Slow search, tool calls and tokens, to try Stop                                |
 | Question   | `fail`                 | An `error` event halfway through the answer                                    |
 | Question   | `interrupt`            | The connection drops halfway through the answer                                |
 | Question   | `unavailable`          | 502, AI provider error                                                         |
 | Question   | `ratelimit`            | 429, rate limited                                                              |
 | Question   | `xss`                  | An answer full of HTML and a `javascript:` link, which must show as plain text |
-| Agent mode | a digit or `calculate` | Adds a `calculator` tool call                                                  |
+| Agent mode | a digit or `calculate` | Adds a `calculate` tool call                                                   |
+| Agent mode | `toolfail`             | A `get_page` call for a missing page fails, then the agent carries on          |
 
-A magic word counts only as a whole word: `will-fail.pdf` works, `failure.pdf` does not.
+A magic word counts only as a whole word: `will-fail.pdf` works, `failure.pdf` does not. The
+agent leaves magic words out of what it searches for.
+
+A reload brings the chat back from the saved conversation. To see an answer that was never
+saved, or a conversation the server has forgotten, edit `docchat.mock.v1` or
+`docchat.conversation` in the browser's sessionStorage and reload.
 
 ## Structure
 
@@ -87,6 +96,7 @@ are both in that file.
 
 ## Backend status
 
-The API does not have Part 6 yet (conversations, agent mode and tool events). Until it does,
-the real API sends no `meta` or `tool` events and `done` has no `toolCalls`, and the app works
-without them. Mock mode sends all of them.
+The app follows the Part 6 contract: conversations with follow-ups, the Simple and Agent answer
+modes, and `tool` events with their input, duration and outcome. A server without Part 6
+ignores the `mode` and `conversationId` it is sent, sends no `meta` or `tool` events, and its
+`done` has no `toolCalls`; the app works without them. Mock mode sends all of them.

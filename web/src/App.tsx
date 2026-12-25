@@ -4,6 +4,7 @@ import type { DocumentInfo, UploadedDocument } from './api/types';
 import { AppHeader } from './components/AppHeader/AppHeader';
 import { OfflineBanner } from './components/OfflineBanner/OfflineBanner';
 import { ChatScreen } from './features/chat/ChatScreen';
+import { forgetConversation } from './features/chat/savedConversation';
 import { ProcessingScreen } from './features/upload/ProcessingScreen';
 import {
   loadSavedDocument,
@@ -14,7 +15,7 @@ import { UploadScreen } from './features/upload/UploadScreen';
 
 /** Which screen is showing, with what that screen needs. */
 type Stage =
-  | { name: 'upload'; retryFile?: File }
+  | { name: 'upload'; retryFile?: File; notice?: string }
   | { name: 'processing'; document: SavedDocument; file?: File; restoring: boolean }
   | { name: 'ready'; document: DocumentInfo };
 
@@ -62,13 +63,17 @@ export function App() {
     [go],
   );
 
+  // Another document means a fresh start: forget the old one and its conversation.
   const startOver = useCallback(
-    (retryFile?: File) => {
+    (retryFile?: File, notice?: string) => {
       saveDocument(undefined);
-      go({ name: 'upload', retryFile });
+      forgetConversation();
+      go({ name: 'upload', retryFile, notice });
     },
     [go],
   );
+
+  const documentGone = useCallback((message: string) => startOver(undefined, message), [startOver]);
 
   return (
     <div className={styles.app}>
@@ -79,7 +84,11 @@ export function App() {
       <OfflineBanner />
       <main id="main" ref={main} className={styles.main} tabIndex={-1}>
         {stage.name === 'upload' && (
-          <UploadScreen onUploaded={handleUploaded} retryFile={stage.retryFile} />
+          <UploadScreen
+            onUploaded={handleUploaded}
+            retryFile={stage.retryFile}
+            notice={stage.notice}
+          />
         )}
         {stage.name === 'processing' && (
           <ProcessingScreen
@@ -92,7 +101,11 @@ export function App() {
           />
         )}
         {stage.name === 'ready' && (
-          <ChatScreen document={stage.document} onNewDocument={() => startOver()} />
+          <ChatScreen
+            document={stage.document}
+            onNewDocument={() => startOver()}
+            onDocumentGone={documentGone}
+          />
         )}
       </main>
     </div>

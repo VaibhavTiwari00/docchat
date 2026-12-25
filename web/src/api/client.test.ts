@@ -47,6 +47,22 @@ describe('API client', () => {
     await expect(aborted.getDocument('x')).rejects.toMatchObject({ name: 'AbortError' });
   });
 
+  it('reads a saved conversation, and reports one that is gone', async () => {
+    const api = createApi(createMockFetch(fast));
+    const doc = await api.uploadDocument(new File(['Hello'], 'notes.txt', { type: 'text/plain' }));
+    let conversationId = '';
+    for await (const event of api.ask(doc.id, { question: 'How much is a hotel night?' })) {
+      if (event.type === 'meta') conversationId = event.data.conversationId;
+    }
+    const saved = await api.getConversation(doc.id, conversationId);
+    expect(saved.messages.map((m) => m.role)).toEqual(['user', 'assistant']);
+    expect(saved.messages[1]?.sources).toEqual([expect.objectContaining({ page: 7 })]);
+    await expect(api.getConversation(doc.id, 'nope')).rejects.toMatchObject({
+      status: 404,
+      code: 'CONVERSATION_NOT_FOUND',
+    });
+  });
+
   it('streams an answer as typed events, meta first and done last', async () => {
     const api = createApi(createMockFetch(fast));
     const doc = await api.uploadDocument(new File(['Hello'], 'notes.txt', { type: 'text/plain' }));

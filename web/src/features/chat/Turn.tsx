@@ -2,6 +2,8 @@ import { memo, useCallback, useRef, useState } from 'react';
 import { Button } from '../../components/Button/Button';
 import { Markdown } from '../../components/Markdown/Markdown';
 import { cx } from '../../lib/cx';
+import { AgentSteps, AnswerDetails } from './Activity';
+import { searchedFor } from './activityText';
 import type { Turn } from './chatReducer';
 import { SourcesList } from './SourcesList';
 import styles from './Turn.module.css';
@@ -56,23 +58,36 @@ export const TurnView = memo(function TurnView({ turn, isLast, onRetry }: Props)
     [turn.sources, showSource],
   );
 
+  // Before the first words arrive, say what is happening. Agent turns show their steps.
+  const working = streaming && turn.tools.length > 0;
   let pending = null;
-  if (streaming && !turn.answer) {
+  if (streaming && !turn.answer && !working) {
     pending =
       turn.sources.length > 0
         ? `Reading ${turn.sources.length} ${turn.sources.length === 1 ? 'passage' : 'passages'}…`
         : 'Searching the document…';
   }
+  const searched = searchedFor(turn);
 
   return (
     <article className={styles.turn}>
       <span className={styles.qmark} aria-hidden="true">
         Q
       </span>
-      <h2 className={styles.question}>
-        <span className="visually-hidden">Question: </span>
-        {turn.question}
-      </h2>
+      <header className={styles.ask}>
+        <h2 className={styles.question}>
+          <span className="visually-hidden">Question: </span>
+          {turn.question}
+        </h2>
+        {searched && (
+          <p className={styles.searched}>
+            <span className={styles.searchedLabel}>
+              <span aria-hidden="true">↳ </span>Searched for:
+            </span>{' '}
+            {searched}
+          </p>
+        )}
+      </header>
 
       <span className={styles.amark} aria-hidden="true">
         A
@@ -86,7 +101,19 @@ export const TurnView = memo(function TurnView({ turn, isLast, onRetry }: Props)
             trailing={streaming ? <span className={styles.caret} aria-hidden="true" /> : null}
           />
         )}
+        {working && <AgentSteps tools={turn.tools} />}
+        {turn.done && <AnswerDetails turn={turn} done={turn.done} />}
         {turn.status === 'stopped' && <p className={styles.note}>Stopped.</p>}
+        {turn.status === 'unanswered' && (
+          <div className={styles.unanswered}>
+            <p className={styles.note}>No answer was saved for this question.</p>
+            {isLast && (
+              <Button variant="quiet" onClick={() => onRetry(turn.id, turn.question)}>
+                Ask again
+              </Button>
+            )}
+          </div>
+        )}
         {turn.error && (
           <div className={cx(styles.problem, turn.status === 'interrupted' && styles.warning)}>
             <p>{turn.error.message}</p>

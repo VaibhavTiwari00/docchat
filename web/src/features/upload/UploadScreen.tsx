@@ -14,10 +14,16 @@ interface Props {
   onUploaded: (document: UploadedDocument, file: File) => void;
   /** Uploads this file straight away: a retry after processing failed. */
   retryFile?: File;
+  /** Why the app came back here, e.g. the document open before was deleted. */
+  notice?: string;
 }
 
-export function UploadScreen({ onUploaded, retryFile }: Props) {
-  const { state, upload, cancel, reject } = useUpload({ initialFile: retryFile, onUploaded });
+export function UploadScreen({ onUploaded, retryFile, notice }: Props) {
+  const { state, upload, cancel, reject } = useUpload({
+    initialFile: retryFile,
+    initialError: notice,
+    onUploaded,
+  });
 
   const handleFiles = useCallback(
     (files: File[]) => {

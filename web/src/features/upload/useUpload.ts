@@ -13,6 +13,8 @@ export type UploadState =
 interface Options {
   /** A file to upload as soon as the screen opens: a retry from the processing screen. */
   initialFile?: File;
+  /** A problem to show as the screen opens, such as a document that no longer exists. */
+  initialError?: string;
   onUploaded: (document: UploadedDocument, file: File) => void;
 }
 
@@ -21,11 +23,13 @@ interface Options {
  * AbortController, and Cancel, a newer upload or leaving the screen aborts the request in
  * flight, so a late answer can never change a screen that has already moved on.
  */
-export function useUpload({ initialFile, onUploaded }: Options) {
+export function useUpload({ initialFile, initialError, onUploaded }: Options) {
   const api = useApi();
-  const [state, setState] = useState<UploadState>(() =>
-    initialFile ? { status: 'uploading', file: initialFile } : { status: 'idle' },
-  );
+  const [state, setState] = useState<UploadState>(() => {
+    if (initialFile) return { status: 'uploading', file: initialFile };
+    if (initialError) return { status: 'error', message: initialError, canRetry: false };
+    return { status: 'idle' };
+  });
   const controller = useRef<AbortController | null>(null);
 
   /** Uploads the file. Resolves to the error state to show, or null when there is none. */

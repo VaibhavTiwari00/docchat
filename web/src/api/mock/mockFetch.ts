@@ -7,6 +7,7 @@ import {
   type Source,
   type StoredMessage,
   type ToolCall,
+  type ToolInput,
 } from '../types';
 
 /**
@@ -18,7 +19,8 @@ import {
  *
  * Magic words trigger the unhappy paths (listed in web/README.md):
  * file names "fail" and "ratelimit"; questions "unknown", "slow", "fail", "interrupt",
- * "unavailable", "ratelimit" and "xss".
+ * "unavailable", "ratelimit" and "xss"; and in agent mode "toolfail", where one tool call
+ * fails before the agent recovers.
  */
 
 export interface MockOptions {
@@ -119,6 +121,14 @@ interface MockState {
   conversations: Map<string, MockConversation>;
 }
 
+/** A tool call the mock agent will make, with the tools and inputs of the real API. */
+interface PlannedTool {
+  name: 'search_document' | 'get_page' | 'calculate';
+  input: ToolInput;
+  ms: number;
+  ok: boolean;
+}
+
 const askBodySchema = z.object({
   question: z.string().trim().min(3).max(1000),
   conversationId: z.string().min(1).optional(),
@@ -195,6 +205,36 @@ function findPassages(text: string): Passage[] {
     .sort((a, b) => b.hits - a.hits)
     .slice(0, 3)
     .map(({ passage }) => passage);
+}
+
+/**
+ * What the agent does for a question: search first, read the best page, and calculate when
+ * the question has a number in it. "toolfail" adds a request for a page that does not exist.
+ * The magic words steer the mock, so they are left out of the search query shown to people.
+ */
+function planTools(question: string, searchText: string, passages: Passage[]): PlannedTool[] {
+  const query =
+    searchText
+      .replace(/\b(?:slow|toolfail)\b[\s,;:]*/gi, '')
+      .replace(/[\s?.!,;:]+$/, '')
+      .trim() || searchText;
+  const tools: PlannedTool[] = [{ name: 'search_document', input: { query }, ms: 420, ok: true }];
+  if (has(question, 'toolfail')) {
+    tools.push({ name: 'get_page', input: { page: 99 }, ms: 40, ok: false });
+  }
+  const [best] = passages;
+  if (best) tools.push({ name: 'get_page', input: { page: best.page }, ms: 260, ok: true });
+  if (/\d|calculat/i.test(question)) {
+    const times = /\d+/.exec(question)?.[0] ?? '2';
+    const amount = /\d[\d,]*/.exec(best?.snippet ?? '')?.[0]?.replace(/,/g, '') ?? '1';
+    tools.push({
+      name: 'calculate',
+      input: { expression: `${amount} * ${times}` },
+      ms: 90,
+      ok: true,
+    });
+  }
+  return tools;
 }
 
 function compose(passages: Passage[]): string {
@@ -343,14 +383,8 @@ export function createMockFetch(options: MockOptions) {
       snippet: passage.snippet,
       score: Math.round((0.82 - i * 0.07 - Math.random() * 0.03) * 1000) / 1000,
     }));
-    const plannedTools: ToolCall[] =
-      mode === 'agent'
-        ? [
-            { name: 'search', ms: 420 },
-            ...(passages.length > 0 ? [{ name: 'read_page', ms: 260 }] : []),
-            ...(/\d|calculat/i.test(question) ? [{ name: 'calculator', ms: 90 }] : []),
-          ]
-        : [];
+    const plannedTools =
+      mode === 'agent' ? planTools(question, rewrittenQuestion ?? question, passages) : [];
 
     const tokens = answer.match(/\S+\s*/g) ?? [];
     const slow = has(question, 'slow');
@@ -377,14 +411,23 @@ export function createMockFetch(options: MockOptions) {
             data: { conversationId: responseConversationId, rewrittenQuestion },
           });
           await sleep(slow ? 1500 : networkDelayMs, signal);
-          send({ type: 'sources', data: sources });
+          // Simple mode retrieves once, up front. The agent finds passages with its tools.
+          if (mode === 'simple') send({ type: 'sources', data: sources });
 
           const toolCalls: ToolCall[] = [];
           for (const tool of plannedTools) {
-            send({ type: 'tool', data: { name: tool.name, status: 'started' } });
-            await sleep(tool.ms, signal);
-            send({ type: 'tool', data: { name: tool.name, status: 'finished' } });
-            toolCalls.push(tool);
+            send({ type: 'tool', data: { name: tool.name, status: 'started', input: tool.input } });
+            const ms = slow ? tool.ms * 5 : tool.ms;
+            await sleep(ms, signal);
+            send({ type: 'tool', data: { name: tool.name, status: 'finished', ms, ok: tool.ok } });
+            toolCalls.push({ name: tool.name, ms });
+            if (!tool.ok) continue;
+            if (tool.name === 'search_document') send({ type: 'sources', data: sources });
+            if (tool.name === 'get_page') {
+              // A page read sends its passage as a source too; the client skips known ones.
+              const read = sources.filter((source) => source.page === tool.input.page);
+              send({ type: 'sources', data: read.map((source) => ({ ...source, score: 1 })) });
+            }
           }
 
           for (const [i, text] of tokens.entries()) {

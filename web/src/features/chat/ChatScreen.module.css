@@ -64,6 +64,63 @@
   flex: 1;
 }
 
+/* While an earlier chat loads: one quiet line where the turns will be. */
+.restoring {
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
+  padding-block: var(--space-6);
+  padding-left: var(--chat-marker);
+  color: var(--color-ink-muted);
+  animation: breathe var(--duration-loop) ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restoring {
+    animation: none;
+  }
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  max-width: calc(var(--chat-marker) + var(--chat-measure));
+  margin-block: var(--space-6);
+  padding: var(--space-4);
+  border-left: var(--border-strong) solid var(--color-warning);
+  background-color: var(--color-warning-surface);
+  font-size: var(--text-sm);
+}
+
+.problemActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* A short, dismissable note above the empty chat, when an earlier chat is gone. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-left: var(--border-strong) solid var(--color-line-strong);
+  background-color: var(--color-paper-raised);
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
 /* The composer stays at the bottom of the screen; answers fade out beneath it. */
 .dock {
   position: sticky;

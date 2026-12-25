@@ -104,6 +104,56 @@ describe('chatReducer', () => {
     expect(after.turns[1]?.answer).toBe('Next');
   });
 
+  it('keeps what each tool was given, how long it took and whether it worked', () => {
+    const state = run([
+      { type: 'ask', turnId: 't1', question: 'Fees on pages 3 and 9?', mode: 'agent' },
+      event({ type: 'tool', data: { name: 'get_page', status: 'started', input: { page: 3 } } }),
+      event({ type: 'tool', data: { name: 'get_page', status: 'started', input: { page: 9 } } }),
+      // A finished event closes the oldest running call of that tool.
+      event({ type: 'tool', data: { name: 'get_page', status: 'finished', ms: 80, ok: true } }),
+      event({ type: 'tool', data: { name: 'get_page', status: 'finished', ms: 30, ok: false } }),
+      event({ type: 'tool', data: { name: 'calculate', status: 'finished', ms: 5 } }),
+    ]);
+    expect(state.turns[0]?.mode).toBe('agent');
+    expect(state.turns[0]?.tools).toEqual([
+      { name: 'get_page', status: 'finished', input: { page: 3 }, ms: 80, ok: true },
+      { name: 'get_page', status: 'finished', input: { page: 9 }, ms: 30, ok: false },
+    ]);
+  });
+
+  it('keeps done.toolCalls and steps, and retry starts over in the mode it is given', () => {
+    const toolCalls = [{ name: 'search_document', ms: 412 }];
+    const done = run([ask, event({ type: 'done', data: { ...DONE, toolCalls, steps: 2 } })]);
+    expect(done.turns[0]?.done).toMatchObject({ toolCalls, steps: 2 });
+    expect(done.turns[0]?.mode).toBe('simple');
+    const retried = chatReducer(done, { type: 'retry', turnId: 't1', mode: 'agent' });
+    expect(retried.turns[0]).toMatchObject({ status: 'streaming', mode: 'agent', done: null });
+  });
+
+  it('rebuilds turns from saved messages, keeping each answer’s sources in order', () => {
+    const state = chatReducer(initialChatState, {
+      type: 'restored',
+      conversationId: 'c-9',
+      messages: [
+        { role: 'assistant', content: 'An answer without its question is left out.' },
+        { role: 'user', content: 'Hotel limit?' },
+        { role: 'assistant', content: 'Rs 4,500 [1], or [2].', sources: [source(7), source(8)] },
+        { role: 'user', content: 'And in Pune?' },
+        { role: 'user', content: 'Leave days?' },
+        { role: 'assistant', content: '21 a year [1].', sources: [source(8)] },
+      ],
+    });
+    expect(state.conversationId).toBe('c-9');
+    expect(state.turns.map((t) => [t.question, t.status, t.restored])).toEqual([
+      ['Hotel limit?', 'done', true],
+      ['And in Pune?', 'unanswered', true],
+      ['Leave days?', 'done', true],
+    ]);
+    expect(state.turns[0]?.sources.map((s) => s.page)).toEqual([7, 8]);
+    expect(state.turns[1]).toMatchObject({ answer: '', sources: [], done: null });
+    expect(new Set(state.turns.map((t) => t.id)).size).toBe(3);
+  });
+
   it('forgets the turns and the conversation on reset (New chat)', () => {
     const state = run([
       ask,

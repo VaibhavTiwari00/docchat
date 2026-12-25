@@ -48,11 +48,32 @@
   color: var(--color-accent);
 }
 
-.question {
+.ask {
   grid-area: question;
+  min-width: 0;
+}
+
+.question {
   font-size: var(--text-lg);
   line-height: var(--leading-snug);
   overflow-wrap: anywhere;
+}
+
+/* A follow-up's stand-alone question, noted under it like an editor's gloss. */
+.searched {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.searchedLabel {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .answer {
@@ -121,6 +142,19 @@
   margin-top: var(--space-3);
   font-size: var(--text-sm);
   color: var(--color-ink-muted);
+}
+
+/* The first thing in the answer column sits level with the "A" mark. */
+.answer > .note:first-child,
+.answer > .unanswered:first-child > .note {
+  margin-top: 0.3em;
+}
+
+.unanswered {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-4);
 }
 
 .problem {

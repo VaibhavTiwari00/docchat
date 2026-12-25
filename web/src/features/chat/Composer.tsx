@@ -1,7 +1,9 @@
 import { useId, useState, type KeyboardEvent, type RefObject } from 'react';
+import type { AskMode } from '../../api/types';
 import { Button } from '../../components/Button/Button';
 import { cx } from '../../lib/cx';
 import styles from './Composer.module.css';
+import { ModeMenu } from './ModeMenu';
 
 /** The API accepts questions of 3 to 1,000 characters. */
 export const MIN_QUESTION = 3;
@@ -10,16 +12,29 @@ export const MAX_QUESTION = 1000;
 interface Props {
   streaming: boolean;
   offline: boolean;
+  /** Not ready for a question yet, e.g. while an earlier chat is being restored. */
+  waiting?: boolean;
+  mode: AskMode;
+  onModeChange: (mode: AskMode) => void;
   onAsk: (question: string) => void;
   onStop: () => void;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Composer({ streaming, offline, onAsk, onStop, inputRef }: Props) {
+export function Composer({
+  streaming,
+  offline,
+  waiting = false,
+  mode,
+  onModeChange,
+  onAsk,
+  onStop,
+  inputRef,
+}: Props) {
   const id = useId();
   const [value, setValue] = useState('');
   const question = value.trim();
-  const canSend = !streaming && !offline && question.length >= MIN_QUESTION;
+  const canSend = !streaming && !offline && !waiting && question.length >= MIN_QUESTION;
 
   const send = () => {
     if (!canSend) return;
@@ -54,7 +69,7 @@ export function Composer({ streaming, offline, onAsk, onStop, inputRef }: Props)
         <label htmlFor={`${id}-input`} className="visually-hidden">
           Your question
         </label>
-        {/* Read-only rather than disabled while answering, so keyboard focus stays here. */}
+        {/* Read-only rather than disabled while busy, so keyboard focus can stay here. */}
         <textarea
           id={`${id}-input`}
           ref={inputRef}
@@ -64,7 +79,7 @@ export function Composer({ streaming, offline, onAsk, onStop, inputRef }: Props)
           rows={2}
           maxLength={MAX_QUESTION}
           enterKeyHint="send"
-          readOnly={streaming}
+          readOnly={streaming || waiting}
           placeholder="Ask about this document…"
           aria-describedby={`${id}-count`}
           onChange={(event) => setValue(event.target.value)}
@@ -79,13 +94,16 @@ export function Composer({ streaming, offline, onAsk, onStop, inputRef }: Props)
             <span className="visually-hidden"> characters</span>
             {hint && <span className={styles.hint}> · {hint}</span>}
           </p>
-          {streaming ? (
-            <Button onClick={onStop}>Stop</Button>
-          ) : (
-            <Button type="submit" variant="primary" disabled={!canSend}>
-              Ask
-            </Button>
-          )}
+          <div className={styles.controls}>
+            <ModeMenu mode={mode} onChange={onModeChange} />
+            {streaming ? (
+              <Button onClick={onStop}>Stop</Button>
+            ) : (
+              <Button type="submit" variant="primary" disabled={!canSend}>
+                Ask
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       <p className={styles.help} aria-hidden="true">

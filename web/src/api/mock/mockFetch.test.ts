@@ -132,18 +132,21 @@ describe('mock API', () => {
     if (meta?.type !== 'meta') throw new Error('no meta event');
     expect(meta.data.rewrittenQuestion).toBeNull();
     expect(first.filter((e) => e.type === 'tool').map((e) => e.data)).toEqual([
-      { name: 'search', status: 'started' },
-      { name: 'search', status: 'finished' },
-      { name: 'read_page', status: 'started' },
-      { name: 'read_page', status: 'finished' },
-      { name: 'calculator', status: 'started' },
-      { name: 'calculator', status: 'finished' },
+      { name: 'search_document', status: 'started', input: { query: 'Hotel limit for 3 nights' } },
+      { name: 'search_document', status: 'finished', ms: 420, ok: true },
+      { name: 'get_page', status: 'started', input: { page: 7 } },
+      { name: 'get_page', status: 'finished', ms: 260, ok: true },
+      { name: 'calculate', status: 'started', input: { expression: '4500 * 3' } },
+      { name: 'calculate', status: 'finished', ms: 90, ok: true },
     ]);
+    // The agent finds its passages with the search tool, so they come after it starts.
+    const types = first.map((e) => e.type);
+    expect(types.indexOf('sources')).toBeGreaterThan(types.indexOf('tool'));
     const done = first.at(-1);
-    expect(done?.type === 'done' && done.data.toolCalls?.map((t) => t.name)).toEqual([
-      'search',
-      'read_page',
-      'calculator',
+    expect(done?.type === 'done' && done.data.toolCalls).toEqual([
+      { name: 'search_document', ms: 420 },
+      { name: 'get_page', ms: 260 },
+      { name: 'calculate', ms: 90 },
     ]);
 
     const { conversationId } = meta.data;
@@ -156,6 +159,27 @@ describe('mock API', () => {
     });
     const stored = await fetch(`/documents/${id}/conversations/${conversationId}`);
     expect(((await stored.json()) as { messages: unknown[] }).messages).toHaveLength(4);
+  });
+
+  it('reports a failed tool call for "toolfail", and the agent still answers', async () => {
+    const fetch = createMockFetch(fast);
+    const id = await readyDocument(fetch);
+    const events = await readEvents(
+      await ask(fetch, id, { question: 'Hotel stays, toolfail', mode: 'agent' }),
+    );
+    const tools = events.flatMap((e) => (e.type === 'tool' ? [e.data] : []));
+    // The magic word steers the mock; it is not part of what the agent searches for.
+    expect(tools[0]).toEqual({
+      name: 'search_document',
+      status: 'started',
+      input: { query: 'Hotel stays' },
+    });
+    expect(tools).toContainEqual({ name: 'get_page', status: 'started', input: { page: 99 } });
+    expect(tools).toContainEqual({ name: 'get_page', status: 'finished', ms: 40, ok: false });
+    expect(events.at(-1)).toMatchObject({
+      type: 'done',
+      data: { answer: expect.stringContaining('[1]') },
+    });
   });
 
   it('ends with an error event for "fail" and breaks the stream for "interrupt"', async () => {
