@@ -34,6 +34,13 @@
   display: contents;
 }
 
+/* The fixed "Sources (n)" toggle sits at the bar's right end: keep the rail's text clear of it. */
+@media (max-width: 1099.98px) {
+  .withAside .rail {
+    padding-right: calc(var(--space-4) + 7.5rem);
+  }
+}
+
 @media (min-width: 700px) {
   .main {
     padding: var(--space-6);

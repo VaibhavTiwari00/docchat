@@ -86,7 +86,6 @@
   z-index: var(--z-sticky);
   margin-top: auto;
   padding-block: var(--space-3) var(--space-4);
-  border-top: var(--line-hairline) solid var(--color-border);
   background-color: var(--color-surface);
 }
 
