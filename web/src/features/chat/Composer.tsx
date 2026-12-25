@@ -1,11 +1,14 @@
 import { useId, useState, type KeyboardEvent, type RefObject } from 'react';
 import { Button } from '../../components/Button/Button';
+import { composer as copy } from '../../copy';
 import { cx } from '../../lib/cx';
 import styles from './Composer.module.css';
 
 /** The API accepts questions of 3 to 1,000 characters. */
 export const MIN_QUESTION = 3;
 export const MAX_QUESTION = 1000;
+/** The character count appears from here on, as the limit gets close. */
+const COUNT_FROM = 800;
 
 interface Props {
   streaming: boolean;
@@ -67,33 +70,43 @@ export function Composer({ streaming, offline, waiting = false, onAsk, onStop, i
           maxLength={MAX_QUESTION}
           enterKeyHint="send"
           readOnly={streaming || waiting}
-          placeholder="Ask about this document…"
-          aria-describedby={`${id}-count`}
+          placeholder={copy.placeholder}
+          aria-describedby={hint ? `${id}-count ${id}-hint` : `${id}-count`}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
         />
         <div className={styles.bar}>
-          <p
-            id={`${id}-count`}
-            className={cx(styles.count, value.length > MAX_QUESTION - 100 && styles.near)}
-          >
-            {value.length} / {MAX_QUESTION}
-            <span className="visually-hidden"> characters</span>
-            {hint && <span className={styles.hint}> · {hint}</span>}
-          </p>
+          <div className={styles.status}>
+            {/* The count shows from 800 characters; below that only screen readers get it. */}
+            <p
+              id={`${id}-count`}
+              className={cx(
+                value.length < COUNT_FROM && 'visually-hidden',
+                value.length > MAX_QUESTION - 100 && styles.near,
+              )}
+            >
+              {value.length} / {MAX_QUESTION}
+              <span className="visually-hidden"> characters</span>
+            </p>
+            {hint && (
+              <p id={`${id}-hint`} className={styles.hint}>
+                {hint}
+              </p>
+            )}
+          </div>
           <div className={styles.controls}>
             {streaming ? (
-              <Button onClick={onStop}>Stop</Button>
+              <Button onClick={onStop}>{copy.stop}</Button>
             ) : (
               <Button type="submit" variant="primary" disabled={!canSend}>
-                Ask
+                {copy.ask}
               </Button>
             )}
           </div>
         </div>
       </div>
       <p className={styles.help} aria-hidden="true">
-        Enter to send · Shift+Enter for a new line · Esc to stop
+        Enter to send, Shift+Enter for a new line, Esc to stop
       </p>
     </form>
   );
