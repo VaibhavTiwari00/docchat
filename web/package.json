@@ -12,7 +12,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && npm run check:design && npm run check:contrast",
     "format": "prettier --write .",
     "test": "vitest run",
     "shots": "node scripts/screenshots.mjs",

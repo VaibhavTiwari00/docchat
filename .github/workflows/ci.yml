@@ -74,6 +74,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      # Lint = eslint, prettier, then the restyle's guardrails: check:design (no stray
+      # colors, gradients, big radii, extra shadows, uppercase, emoji or filler copy) and
+      # check:contrast (WCAG AA for the theme's token pairs, in every palette).
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
