@@ -1,0 +1,6 @@
+node_modules
+dist
+coverage
+# Personal settings such as .env.local; .env.example and .env.mock are shared.
+*.local
+.env

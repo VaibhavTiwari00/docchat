@@ -1,0 +1,72 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  /* 44px: large enough to hit with a finger. */
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-thin) solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.01em;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.primary {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.primary:hover:not(:disabled) {
+  background-color: var(--color-accent-strong);
+}
+
+/* A disabled main action turns neutral rather than see-through: faded red with white text
+   reads as broken, while sunken paper reads as "not yet". */
+.primary:disabled {
+  border-color: var(--color-line);
+  background-color: var(--color-paper-sunken);
+  color: var(--color-ink-muted);
+}
+
+.secondary {
+  border-color: var(--color-ink);
+  color: var(--color-ink);
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: var(--color-paper-sunken);
+}
+
+.secondary:disabled {
+  border-color: var(--color-line);
+  color: var(--color-ink-muted);
+}
+
+.quiet {
+  padding-inline: 0;
+  color: var(--color-ink-muted);
+  font-weight: var(--weight-regular);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.quiet:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+
+.quiet:disabled {
+  opacity: 0.55;
+  text-decoration: none;
+}

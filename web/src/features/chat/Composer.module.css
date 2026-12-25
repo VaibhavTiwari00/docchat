@@ -1,0 +1,84 @@
+/* Positioned, so the answer-mode panel can open just above the box. */
+.box {
+  position: relative;
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper-raised);
+  box-shadow: var(--shadow-raised);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.box:focus-within {
+  border-color: var(--color-ink);
+}
+
+/* The whole box shows the keyboard focus ring, not the bare text area inside it. */
+.box:has(.input:focus-visible) {
+  outline: var(--border-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  max-height: 12rem;
+  padding: var(--space-3) var(--space-4) 0;
+  border: 0;
+  background: none;
+  line-height: var(--leading-body);
+  resize: none;
+  field-sizing: content;
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--color-ink-muted);
+}
+
+.input:read-only {
+  color: var(--color-ink-muted);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+.near,
+.hint {
+  color: var(--color-warning);
+}
+
+.help {
+  margin-top: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+/* Touch screens have no Enter or Esc keys to mention. */
+@media (hover: none) {
+  .help {
+    display: none;
+  }
+}
