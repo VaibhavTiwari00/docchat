@@ -33,12 +33,7 @@
 /* A highlighter stroke behind the key word, as a reader would mark it. */
 .title em {
   padding-inline: 0.05em;
-  background-image: linear-gradient(
-    to top,
-    transparent 0.2em,
-    var(--color-highlight) 0.2em 0.58em,
-    transparent 0.58em
-  );
+  background-image: var(--highlight-underline);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }

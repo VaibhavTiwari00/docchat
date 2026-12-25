@@ -35,7 +35,7 @@
 /* The open chip is highlighted, like the marked passage it shows. */
 .chip[aria-expanded='true'] {
   border-color: var(--color-accent);
-  background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
+  background-image: var(--highlight-fill);
 }
 
 .number {

@@ -128,7 +128,7 @@
   z-index: var(--z-header);
   margin-top: auto;
   padding-block: var(--space-5) var(--space-4);
-  background-image: linear-gradient(to bottom, transparent, var(--color-paper) var(--space-5));
+  background-image: var(--fade-to-paper);
 }
 
 .dockInner {

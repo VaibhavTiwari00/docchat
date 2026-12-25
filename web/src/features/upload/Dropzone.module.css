@@ -16,7 +16,7 @@
 .dragging {
   border-style: solid;
   border-color: var(--color-accent);
-  background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
+  background-image: var(--highlight-fill);
 }
 
 .uploading {

@@ -23,13 +23,7 @@ body {
   color: var(--color-ink);
   background-color: var(--color-paper);
   /* Faint ruled lines, like writing paper. */
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--rule-gap) - 1px),
-    var(--color-rule) calc(var(--rule-gap) - 1px),
-    var(--color-rule) var(--rule-gap)
-  );
+  background-image: var(--texture-ruled);
   -webkit-font-smoothing: antialiased;
 }
 

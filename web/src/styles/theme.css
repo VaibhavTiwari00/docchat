@@ -64,7 +64,25 @@
   --border-strong: 2px;
   --radius-sm: 2px;
   --radius-md: 4px;
+  --radius-round: 50%;
   --rule-gap: 1.75rem;
+
+  /* Fills and textures that used to be written inline in components. */
+  --texture-ruled: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--rule-gap) - 1px),
+    var(--color-rule) calc(var(--rule-gap) - 1px),
+    var(--color-rule) var(--rule-gap)
+  );
+  --fade-to-paper: linear-gradient(to bottom, transparent, var(--color-paper) var(--space-5));
+  --highlight-fill: linear-gradient(var(--color-highlight), var(--color-highlight));
+  --highlight-underline: linear-gradient(
+    to top,
+    transparent 0.2em,
+    var(--color-highlight) 0.2em 0.58em,
+    transparent 0.58em
+  );
 
   /* Motion */
   --duration-fast: 120ms;
