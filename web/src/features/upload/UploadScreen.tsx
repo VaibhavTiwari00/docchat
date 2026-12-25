@@ -14,7 +14,7 @@ interface Props {
   notice?: string;
 }
 
-/** "Add a document": a heading, a portrait drop target and its limits beside it. */
+/** "Add a document": a heading, a portrait drop target and the demo note beside it. */
 export function UploadScreen({ onUploaded, retryFile, notice }: Props) {
   const { state, upload, cancel, reject } = useUpload({
     initialFile: retryFile,
@@ -48,11 +48,6 @@ export function UploadScreen({ onUploaded, retryFile, notice }: Props) {
           onRetry={upload}
         />
         <div className={styles.notes}>
-          <ul className={styles.limits} aria-label={copy.limitsLabel}>
-            {copy.limits.map((limit) => (
-              <li key={limit}>{limit}</li>
-            ))}
-          </ul>
           <p className={styles.note}>{copy.demoNote}</p>
         </div>
       </div>

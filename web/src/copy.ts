@@ -34,8 +34,6 @@ export const upload = {
   retry: 'Try again',
   oneFile: 'Drop one file at a time.',
   emptyFile: (fileName: string) => `“${fileName}” is empty.`,
-  limitsLabel: 'Limits',
-  limits: ['PDF or plain text (.txt)', 'Up to 10 MB'],
   demoNote:
     'This is a public demo. Your file is sent to third-party AI services to index and answer it, so don’t upload anything private or confidential.',
 };

@@ -50,12 +50,10 @@ describe('UploadScreen', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
-  it('shows the heading, the helper and the limits', () => {
+  it('shows the heading, the limits in the helper, and the file button', () => {
     setup();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(upload.heading);
-    expect(screen.getByText(upload.helper)).toBeInTheDocument();
-    const limits = screen.getByRole('list', { name: upload.limitsLabel });
-    expect(limits).toHaveTextContent(upload.limits.join(''));
+    expect(screen.getByText(upload.helper)).toHaveTextContent('PDF or text file, up to 10 MB.');
     expect(screen.getByRole('button', { name: upload.choose })).toBeInTheDocument();
   });
 
